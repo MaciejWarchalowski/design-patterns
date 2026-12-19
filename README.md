@@ -2,7 +2,7 @@
 
 An interactive explainer of the Gang of Four **Mediator** pattern, shown next to three related patterns: **Observer**, **Facade** and **Chain of Responsibility**.
 
-**Live demo:** https://maciejwarchalowski.github.io/design-patterns-mediator/
+**Live demo:** https://maciejwarchalowski.github.io/design-patterns/
 
 ## What's inside
 
