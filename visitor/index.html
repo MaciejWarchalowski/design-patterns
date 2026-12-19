@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visitor pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Visitor pattern: double dispatch over an expression tree made visible, the trade-off between adding operations and adding element types, code in TypeScript, Python and JavaScript, and how it differs from Iterator, Interpreter and Strategy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="visitor">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: double dispatch over an expression tree -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 410" role="img" aria-label="The expression tree for (2 + x) times 3, with a visitor object below it that every node calls back"></svg>
+      <figcaption>The tree for <code>(2 + x) * 3</code>. Pick a visitor and run it, or click a node to visit only that subtree. Each node takes two calls: <code>accept()</code> reaches the node, and the node calls back the visit method for its own type.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../behavioral/">Behavioral pattern</a></p>
+      <h1>Visitor</h1>
+      <p class="lede">Put an operation on a set of objects into a separate object, with one method per class it visits. You can then add new operations to a class hierarchy without changing those classes.</p>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Visitor">
+          <button id="hv0" type="button" aria-pressed="true">Evaluator</button>
+          <button id="hv1" type="button" aria-pressed="false">Printer</button>
+          <button id="hv2" type="button" aria-pressed="false">PostfixWriter</button>
+        </div>
+      </div>
+      <div class="ctl"><button id="hgo" type="button" class="go">Run on the whole tree</button></div>
+      <p class="small" style="margin-bottom:.2em">Result</p>
+      <p class="big" id="hres" aria-live="polite">–</p>
+      <p class="small"><code id="hdisp">No calls yet.</code></p>
+      <ul class="log" id="hlog"><li>Run a visitor, then pick another one and run it on the same tree.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>Two calls choose the code: one for the element's type, one for the visitor's</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>A compiler's syntax tree has a fixed set of node classes and a long list of operations over them: type checking, constant folding, printing, code generation, linting. Putting every operation into every node class fills them with unrelated code, and each new operation means editing all of them. Writing one big function full of <code>instanceof</code> checks instead loses the compiler's help when a node type is missing.</p>
+        <h3>The fix</h3>
+        <p>Give each element class a single method, <code>accept(visitor)</code>, which calls <code>visitor.visitAdd(this)</code> or whichever visit method matches its own class. Put each operation into a visitor class with one visit method per element type. The code that finally runs is picked by two types, the element's and the visitor's, which is called <em>double dispatch</em>. A new operation is now one new class, and the element classes never change.</p>
+        <p>The price is the mirror image: a new element type means a new method in every visitor. Visitor fits when the element classes are stable and the operations keep growing.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Visitor</dt><dd>Declares one visit method per concrete element class.</dd>
+          <dt>ConcreteVisitor</dt><dd>One operation, such as <code>Evaluator</code>. It can collect state as it goes.</dd>
+          <dt>Element</dt><dd>Declares <code>accept(visitor)</code>.</dd>
+          <dt>ConcreteElement</dt><dd>Implements <code>accept</code> by calling the visit method for its own class.</dd>
+          <dt>Object structure</dt><dd>The collection or tree being visited, often a <a href="../composite/">Composite</a>.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>A structure holds objects of many classes, and an operation must do something different for each class.</li>
+          <li>Many unrelated operations run over the same structure, and you want to keep them out of its classes.</li>
+          <li>The element classes rarely change, but new operations arrive often.</li>
+        </ul>
+        <p class="mute">The GoF book's own example is a compiler that represents programs as syntax trees and runs type checking, code generation and pretty-printing as visitors over the nodes.</p>
+      </div>
+      <figure>
+        <svg id="tg" class="dg" viewBox="0 0 520 332" role="img" aria-label="A grid with element types as rows and operations as columns. Frames show which cells live in the same class."></svg>
+        <div class="ctl">
+          <div class="seg" role="group" aria-label="Organise the code as">
+            <button id="tm0" type="button" aria-pressed="true">Visitor</button>
+            <button id="tm1" type="button" aria-pressed="false">Methods on elements</button>
+          </div>
+        </div>
+        <div class="ctl">
+          <button id="top1" type="button" class="go">Add an operation</button>
+          <button id="tel1" type="button" class="go">Add an element type</button>
+          <button id="tres" type="button">Reset</button>
+        </div>
+        <div class="bars" id="tbars"></div>
+        <p id="tdep" class="small"></p>
+        <figcaption>Rows are element types and columns are operations. A visitor groups the code by column; ordinary methods group it by row. Red cells are new code; a red frame is an existing class or interface you had to reopen.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Visitor examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="vc1">Expressions · TypeScript</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="vc2">ast · Python</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="vc3">Babel plugin · JS</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="vc1"><code><span class="c">// One visit method per element type</span>
+interface Visitor&lt;R&gt; {
+  visitNum(n: Num): R;
+  visitVar(v: Var): R;
+  visitAdd(a: Add): R;
+  visitMul(m: Mul): R;
+}
+interface Expr { accept&lt;R&gt;(v: Visitor&lt;R&gt;): R; }
+
+<span class="c">// Elements: each accept() calls back the method for its own type</span>
+class Num implements Expr {
+  constructor(readonly value: number) {}
+  accept&lt;R&gt;(v: Visitor&lt;R&gt;): R { return v.visitNum(this); }
+}
+class Var implements Expr {
+  constructor(readonly name: string) {}
+  accept&lt;R&gt;(v: Visitor&lt;R&gt;): R { return v.visitVar(this); }
+}
+class Add implements Expr {
+  constructor(readonly left: Expr, readonly right: Expr) {}
+  accept&lt;R&gt;(v: Visitor&lt;R&gt;): R { return v.visitAdd(this); }
+}
+class Mul implements Expr {
+  constructor(readonly left: Expr, readonly right: Expr) {}
+  accept&lt;R&gt;(v: Visitor&lt;R&gt;): R { return v.visitMul(this); }
+}
+
+<span class="c">// Operations: each is one new class; the element classes never change</span>
+class Evaluator implements Visitor&lt;number&gt; {
+  constructor(private env: Record&lt;string, number&gt;) {}
+  visitNum(n: Num) { return n.value; }
+  visitVar(v: Var) { return this.env[v.name]; }
+  visitAdd(a: Add) { return a.left.accept(this) + a.right.accept(this); }
+  visitMul(m: Mul) { return m.left.accept(this) * m.right.accept(this); }
+}
+class Printer implements Visitor&lt;string&gt; {
+  visitNum(n: Num) { return String(n.value); }
+  visitVar(v: Var) { return v.name; }
+  visitAdd(a: Add) { return `(${a.left.accept(this)} + ${a.right.accept(this)})`; }
+  visitMul(m: Mul) { return `${m.left.accept(this)} * ${m.right.accept(this)}`; }
+}
+
+const expr = new Mul(new Add(new Num(2), new Var("x")), new Num(3));
+console.log(expr.accept(new Printer()));            <span class="c">// (2 + x) * 3</span>
+console.log(expr.accept(new Evaluator({ x: 4 })));  <span class="c">// 18</span></code></pre>
+<pre id="vc2" hidden><code>import ast
+
+<span class="c"># ast.NodeVisitor dispatches on the node's class name: visit_Call, visit_Name, ...</span>
+class CallCounter(ast.NodeVisitor):
+    def __init__(self):
+        self.calls = {}
+
+    def visit_Call(self, node):
+        if isinstance(node.func, ast.Name):
+            name = node.func.id
+            self.calls[name] = self.calls.get(name, 0) + 1
+        self.generic_visit(node)   <span class="c"># keep walking into the arguments</span>
+
+tree = ast.parse("print(len(xs)); print(max(xs))")
+counter = CallCounter()
+counter.visit(tree)
+print(counter.calls)   <span class="c"># {'print': 2, 'len': 1, 'max': 1}</span></code></pre>
+<pre id="vc3" hidden><code><span class="c">// A Babel plugin is a visitor: one method per node type it cares about.</span>
+<span class="c">// Babel walks the syntax tree and calls the matching method for each node.</span>
+export default function strictEquality() {
+  return {
+    visitor: {
+      BinaryExpression(path) {
+        if (path.node.operator === "==") path.node.operator = "===";
+        if (path.node.operator === "!=") path.node.operator = "!==";
+      },
+      DebuggerStatement(path) {
+        path.remove();
+      },
+    },
+  };
+}</code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>Babel plugins:</strong> a plugin returns a <code>visitor</code> object with methods named after node types, such as <code>Identifier</code> or <code>BinaryExpression</code>, and Babel calls them as it walks the tree.</li>
+          <li><strong>ESLint rules:</strong> a rule's <code>create()</code> returns handlers keyed by node type or selector, called during traversal.</li>
+          <li><strong>Compilers:</strong> javac's <code>TreeVisitor</code> and <code>TreeScanner</code> in <code>com.sun.source.tree</code>, and Roslyn's <code>CSharpSyntaxVisitor</code> and <code>CSharpSyntaxWalker</code>.</li>
+          <li><strong>ASM bytecode library:</strong> a <code>ClassReader</code> feeds a class file through <code>ClassVisitor</code> and <code>MethodVisitor</code> objects, and transformations are chains of visitors.</li>
+          <li><strong>Standard libraries:</strong> Python's <code>ast.NodeVisitor</code> and Java's <code>Files.walkFileTree</code> with a <code>FileVisitor</code>.</li>
+        </ul>
+        <p class="small mute">Babel, ESLint and Python look up the handler by the node's type name instead of calling <code>accept()</code>. It's the same idea with a lighter mechanism.</p>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>A new operation is one new class.</li>
+              <li>All the code for one operation sits together.</li>
+              <li>A visitor can build up state as it walks, such as a symbol table.</li>
+              <li>It works across classes that share no parent except <code>accept()</code>.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>New element types are expensive:</strong> every visitor changes.</li>
+              <li>Elements often have to expose their internals so visitors can work.</li>
+              <li>Double dispatch is indirect. Languages with sealed types and pattern matching often replace it with a <code>switch</code> the compiler checks for completeness.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Visitor vs <a href="../iterator/">Iterator</a></h3>
+        <p>An iterator walks a collection and hands you each element, treating them all alike. A visitor runs different code for each element class and needn't care how the walk happens. They combine well: an iterator or the structure itself does the walking while a visitor does the work.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the code need to know each element's class? A visitor gives each class its own method. An iterator only returns the next item.</p>
+      </article>
+      <article>
+        <h3>Visitor vs <a href="../interpreter/">Interpreter</a></h3>
+        <p>Interpreter puts an <code>interpret()</code> method into every grammar class, so evaluation is built into the tree. Move that method out into a visitor and the same classes can also be printed, checked or compiled without being edited.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is the operation a method on each node class (Interpreter) or a separate class with a visit method per node type (Visitor)?</p>
+      </article>
+      <article>
+        <h3>Visitor vs <a href="../strategy/">Strategy</a></h3>
+        <p>Both move behaviour into a separate object. A strategy is one algorithm plugged into one context. A visitor is one operation spread across many element classes, with a method for each, applied to a whole structure.</p>
+        <p class="tell"><b>Tell-tale sign:</b> one method on the plugged-in object means Strategy. One method per element class means Visitor.</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Visitor + <a href="../composite/">Composite</a>:</strong> the classic pairing; a visitor applies an operation to every node of a composite tree. <strong>Visitor + <a href="../interpreter/">Interpreter</a>:</strong> compilers keep the syntax tree as an interpreter-style class hierarchy and add every pass as a visitor. <strong>Visitor + <a href="../iterator/">Iterator</a>:</strong> the iterator decides the order, the visitor decides what to do at each element.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../behavioral/">See all eleven behavioral patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars,seg}=DP;
+
+/* ---------- Hero: double dispatch over (2 + x) * 3 ---------- */
+const T={
+  mul:{t:'Mul',label:'Mul',x:300,y:50,kids:['add','n3']},
+  add:{t:'Add',label:'Add',x:180,y:150,kids:['n2','vx']},
+  n3:{t:'Num',label:'Num 3',x:420,y:150,v:3},
+  n2:{t:'Num',label:'Num 2',x:100,y:250,v:2},
+  vx:{t:'Var',label:'Var x',x:260,y:250,v:'x'}
+};
+const V=[
+  {name:'Evaluator',sub:'with x = 4',Num:n=>n.v,Var:()=>4,Add:(l,r)=>l+r,Mul:(l,r)=>l*r},
+  {name:'Printer',sub:'infix text',Num:n=>String(n.v),Var:n=>n.v,Add:(l,r)=>`(${l} + ${r})`,Mul:(l,r)=>`${l} * ${r}`},
+  {name:'PostfixWriter',sub:'stack-machine order',Num:n=>String(n.v),Var:n=>n.v,Add:(l,r)=>`${l} ${r} +`,Mul:(l,r)=>`${l} ${r} *`}
+];
+const hero=new Diagram($('#hd'),$('#hlog'));
+for(const id in T){
+  const n=T[id];
+  const g=hero.node(id,{x:n.x,y:n.y,w:110,label:n.label,sub:''});
+  g.setAttribute('tabindex','0');g.setAttribute('role','button');
+  g.setAttribute('aria-label',`Run the visitor on the ${n.label} node`);g.dataset.id=id;
+}
+for(const id in T)for(const k of T[id].kids||[])hero.edge(id,k,{arrow:'none'});
+hero.node('v',{x:260,y:370,w:210,label:V[0].name,sub:V[0].sub,hub:1});
+let vi=0,calls=0;
+async function visit(id){
+  const n=T[id],vis=V[vi],me=vis.name.charAt(0).toLowerCase()+vis.name.slice(1);
+  calls++;
+  await hero.send('v',id,'accept(v)');
+  $('#hdisp').textContent=`${n.t}.accept(${me}) → ${me}.visit${n.t}(this)`;
+  await hero.send(id,'v',`visit${n.t}()`);
+  let r;
+  if(n.kids){const a=await visit(n.kids[0]);const b=await visit(n.kids[1]);r=vis[n.t](a,b)}
+  else r=vis[n.t](n);
+  hero.sub(id,'→ '+r);hero.flash(id);
+  return r;
+}
+function runFrom(root){
+  hero.run(async()=>{
+    for(const id in T)hero.sub(id,'');
+    calls=0;$('#hres').textContent='…';
+    const r=await visit(root);
+    $('#hres').textContent=String(r);
+    hero.sub('v','result: '+r);
+    hero.log(`${V[vi].name} visited ${calls} node${calls>1?'s':''} under ${T[root].label}: each accept() call was answered by the visit method for that node's own type. No node class knows what ${V[vi].name} does.`);
+  });
+}
+const hvb=V.map((v,i)=>$('#hv'+i));
+hvb.forEach((b,i)=>b.addEventListener('click',()=>{
+  seg(hvb,b);
+  hero.run(async()=>{
+    vi=i;hero.label('v',V[i].name);hero.sub('v',V[i].sub);
+    for(const id in T)hero.sub(id,'');
+    $('#hres').textContent='–';
+    hero.log(`Switched to ${V[i].name}: a new operation over the same five nodes, written as one new class.`);
+  });
+}));
+$('#hgo').addEventListener('click',()=>runFrom('mul'));
+const hsvg=$('#hd');
+hsvg.addEventListener('click',e=>{const g=e.target.closest('[data-id]');if(g)runFrom(g.dataset.id)});
+hsvg.addEventListener('keydown',e=>{const g=e.target.closest('[data-id]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();runFrom(g.dataset.id)}});
+
+/* ---------- The trade-off: new operation vs new element type ---------- */
+const EL=['Num','Var','Add','Mul'],OPS=['Evaluate','Print','Postfix'];
+const VCLS={Evaluate:'Evaluator',Print:'Printer',Postfix:'PostfixWriter',TypeCheck:'TypeChecker'};
+const tg=new Diagram($('#tg'),null);
+let tMode='vis',hasOp=false,hasEl=false,last=null;
+const colX=c=>148+c*104,rowY=r=>84+r*48;
+function txt(x,y,s,anchor){const t=mk('text',{x,y,'text-anchor':anchor||'middle',class:'ft'},tg.gE);t.textContent=s}
+function drawTg(){
+  tg.clear();
+  const els=hasEl?[...EL,'Neg']:EL,ops=hasOp?[...OPS,'TypeCheck']:OPS;
+  const newCol=last==='op'?ops.length-1:-1,newRow=last==='el'?els.length-1:-1;
+  // Existing classes reopened by the last change
+  const reopenCols=tMode==='vis'&&last==='el',reopenRows=tMode==='oo'&&last==='op';
+  if(tMode==='vis'){
+    ops.forEach((o,c)=>{
+      txt(colX(c),40,VCLS[o]);
+      mk('rect',{x:colX(c)-50,y:52,width:100,height:10+48*els.length,rx:'7',class:reopenCols?'ed on':'frame'},tg.gE);
+    });
+    els.forEach((e,r)=>txt(44,rowY(r)+5,e));
+    txt(260,324,'Each column is one visitor class. Element classes only hold accept().');
+  }else{
+    ops.forEach((o,c)=>txt(colX(c),40,o.charAt(0).toLowerCase()+o.slice(1)+'()'));
+    els.forEach((e,r)=>{
+      mk('rect',{x:4,y:rowY(r)-23,width:512,height:46,rx:'7',class:reopenRows&&r!==newRow?'ed on':'frame'},tg.gE);
+      txt(44,rowY(r)+5,e);
+    });
+    txt(260,324,'Each row is one element class holding every operation.');
+  }
+  els.forEach((e,r)=>ops.forEach((o,c)=>{
+    const label=tMode==='vis'?'visit'+e:o.charAt(0).toLowerCase()+o.slice(1)+'()';
+    tg.node(`k${r}_${c}`,{x:colX(c),y:rowY(r),w:96,h:36,label,cls:(c===newCol||r===newRow)?'acc':''});
+  }));
+  const top=$('#top1'),tel=$('#tel1');
+  top.disabled=hasOp;tel.disabled=hasEl;
+  top.textContent=hasOp?'Operation added':'Add an operation: TypeCheck';
+  tel.textContent=hasEl?'Element type added':'Add an element type: Neg';
+  let vis=0,oo=0,msg='Add an operation or an element type, then flip between the two layouts.';
+  if(last==='op'){
+    oo=els.length+1;
+    msg=tMode==='vis'
+      ?'Adding TypeCheck with Visitor: one new class, TypeChecker. No existing class changes.'
+      :`Adding typeCheck() as methods: every one of the ${els.length} element classes changes, plus the shared Expr interface.`;
+  }else if(last==='el'){
+    vis=ops.length+1;
+    msg=tMode==='vis'
+      ?`Adding Neg with Visitor: a new visitNeg in all ${ops.length} visitors, plus the Visitor interface.`
+      :'Adding Neg as an ordinary class: one new class with all its methods. No existing class changes.';
+  }
+  bars($('#tbars'),[
+    {label:'Visitor: existing classes and interfaces reopened',val:vis,on:tMode==='vis'},
+    {label:'Methods on elements: existing classes and interfaces reopened',val:oo,on:tMode==='oo'}
+  ],6);
+  $('#tdep').textContent=msg;
+}
+const tmb=[$('#tm0'),$('#tm1')];
+tmb.forEach((b,i)=>b.addEventListener('click',()=>{seg(tmb,b);tMode=i?'oo':'vis';drawTg()}));
+$('#top1').addEventListener('click',()=>{if(!hasOp){hasOp=true;last='op';drawTg()}});
+$('#tel1').addEventListener('click',()=>{if(!hasEl){hasEl=true;last='el';drawTg()}});
+$('#tres').addEventListener('click',()=>{hasOp=hasEl=false;last=null;drawTg()});
+drawTg();
+}
+</script>
+</body>
+</html>

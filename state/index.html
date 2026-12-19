@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four State pattern: a document workflow whose methods change behaviour with its state, switch statements versus state classes, code in TypeScript and Java, and how it differs from Strategy, Bridge and Memento.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="state">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: one object, three methods, behaviour that depends on the current state object -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 440" role="img" aria-label="A Document object pointing at one of three state objects, Draft, Review and Published, with arrows for the transitions between them"></svg>
+      <figcaption>Press the buttons to call the same three methods. Document forwards each call to its current state object, and that object decides what happens.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../behavioral/">Behavioral pattern</a></p>
+      <h1>State</h1>
+      <p class="lede">Let an object change its behaviour when its internal state changes. Each state becomes an object of its own, and the object hands every request to whichever state it is in, so it seems to change class at runtime.</p>
+      <div class="ctl" role="group" aria-label="Call a method on the document">
+        <button id="hp" type="button">publish()</button>
+        <button id="ha" type="button">approve()</button>
+        <button id="hr" type="button">reject()</button>
+      </div>
+      <p id="hbt" class="small" style="margin-bottom:.4em"></p>
+      <dl class="roles small" id="hbeh"></dl>
+      <ul class="log" id="hlog"><li>Call a method. Try approve() while the document is still a draft.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>Each state is an object, and the context forwards every call to the current one</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>An object whose behaviour depends on its status tends to grow the same <code>switch (status)</code> in every method. Adding a status means editing each of those methods, and everything one status does is scattered across the class.</p>
+        <h3>The fix</h3>
+        <p>Write one class per state, each implementing the full set of requests. The context keeps a reference to the current state object and forwards each request to it. When a request should cause a transition, the state tells the context to swap in another state object. The behaviour changes because the object behind the reference changes, and the context contains no status checks at all.</p>
+        <p>Either the context or the states can decide the transitions. Letting the states decide keeps the context small, but each state then needs to know which states can follow it.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Context</dt><dd>The object clients use, here <code>Document</code>. It holds the current state and forwards requests to it.</dd>
+          <dt>State</dt><dd>The interface for everything that depends on the state, with one method per request.</dd>
+          <dt>ConcreteState</dt><dd>Implements the behaviour for one state and usually decides which state comes next.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>An object's behaviour depends on its state, and the state changes at runtime.</li>
+          <li>Several methods branch on the same status field, and the branches keep growing.</li>
+          <li>Each state has enough behaviour of its own to deserve a class, and the transitions matter to the domain.</li>
+        </ul>
+        <p class="mute">The GoF book's own example is a <code>TCPConnection</code> that forwards requests such as open, close and acknowledge to a <code>TCPEstablished</code>, <code>TCPListen</code> or <code>TCPClosed</code> object.</p>
+      </div>
+      <figure>
+        <svg id="sw" class="dg" viewBox="0 0 520 436" role="img" aria-label="Left: a Document class whose publish, approve and reject methods each contain a switch over every state. Right: a Document that forwards to one class per state."></svg>
+        <div class="ctl">
+          <button id="sadd" type="button" class="go">Add a state</button>
+          <button id="sres" type="button">Reset</button>
+        </div>
+        <div class="bars" id="sbars"></div>
+        <p id="sdep" class="small"></p>
+        <figcaption>The same workflow written two ways. On the left every method switches on the status; on the right each state is a class. Add a state and see what has to change.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="State examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="sc1">Workflow · TypeScript</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="sc2">TCP · Java</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="sc1"><code><span class="c">// Every state answers the same requests</span>
+interface DocState {
+  readonly name: string;
+  publish(doc: Doc): void;
+  approve(doc: Doc): void;
+  reject(doc: Doc): void;
+}
+
+<span class="c">// Context: holds the current state and forwards every request to it</span>
+class Doc {
+  private state: DocState = new DraftState();
+  setState(next: DocState) { this.state = next; }
+  get status() { return this.state.name; }
+
+  publish() { this.state.publish(this); }
+  approve() { this.state.approve(this); }
+  reject()  { this.state.reject(this); }
+}
+
+class DraftState implements DocState {
+  readonly name = "Draft";
+  publish(doc: Doc) { doc.setState(new ReviewState()); }
+  approve() { throw new Error("Submit the draft for review first"); }
+  reject()  {}                                  <span class="c">// nothing to reject</span>
+}
+
+class ReviewState implements DocState {
+  readonly name = "Review";
+  publish() {}                                  <span class="c">// already waiting</span>
+  approve(doc: Doc) { doc.setState(new PublishedState()); }
+  reject(doc: Doc)  { doc.setState(new DraftState()); }
+}
+
+class PublishedState implements DocState {
+  readonly name = "Published";
+  publish() {}
+  approve() {}
+  reject(doc: Doc) { doc.setState(new DraftState()); }  <span class="c">// unpublish</span>
+}
+
+const doc = new Doc();
+doc.publish();             <span class="c">// Draft → Review</span>
+doc.approve();             <span class="c">// Review → Published</span>
+console.log(doc.status);   <span class="c">// "Published"</span></code></pre>
+<pre id="sc2" hidden><code>abstract class TcpState {
+    void open(TcpConnection c)  { System.out.println("ignored: open"); }
+    void close(TcpConnection c) { System.out.println("ignored: close"); }
+    void send(TcpConnection c, String data) {
+        throw new IllegalStateException("not connected");
+    }
+}
+
+<span class="c">// States hold no data, so one shared instance of each is enough</span>
+class TcpClosed extends TcpState {
+    static final TcpClosed INSTANCE = new TcpClosed();
+    @Override void open(TcpConnection c) { c.changeState(TcpListen.INSTANCE); }
+}
+
+class TcpListen extends TcpState {
+    static final TcpListen INSTANCE = new TcpListen();
+    @Override void send(TcpConnection c, String data) {
+        c.changeState(TcpEstablished.INSTANCE);   <span class="c">// handshake done</span>
+        c.send(data);
+    }
+    @Override void close(TcpConnection c) { c.changeState(TcpClosed.INSTANCE); }
+}
+
+class TcpEstablished extends TcpState {
+    static final TcpEstablished INSTANCE = new TcpEstablished();
+    @Override void send(TcpConnection c, String data) { System.out.println("sent " + data); }
+    @Override void close(TcpConnection c) { c.changeState(TcpListen.INSTANCE); }
+}
+
+class TcpConnection {
+    private TcpState state = TcpClosed.INSTANCE;
+    void changeState(TcpState next) { state = next; }   <span class="c">// called by states only</span>
+
+    void open()            { state.open(this); }
+    void close()           { state.close(this); }
+    void send(String data) { state.send(this, data); }
+}</code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>Game AI and character controllers:</strong> an enemy that is patrolling, chasing or fleeing, where each state is an object with its own update logic. Unity's <code>StateMachineBehaviour</code> lets you attach a script to each state of an animator state machine.</li>
+          <li><strong>Statechart libraries such as XState:</strong> each state node declares how it handles each event, and the machine hands events to the current state. The same idea, written as data instead of classes.</li>
+          <li><strong>Network protocols:</strong> connection objects that behave differently while connecting, open or closing, as in the GoF TCP example.</li>
+          <li><strong>Order, payment and document workflows:</strong> a status such as Draft, Submitted, Paid or Shipped decides which actions are allowed.</li>
+          <li><strong>Tokenizers and parsers:</strong> the HTML standard specifies its tokenizer as a state machine with about eighty states. Implementations choose between a big switch and state objects, the trade-off shown above.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>Everything one state does sits in one class.</li>
+              <li>Transitions are explicit: a state hands over to the next.</li>
+              <li>A new state is a new class, not an edit to every method.</li>
+              <li>The context has no status conditionals left.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>Too much ceremony</strong> for a machine with two or three states and little behaviour. A switch or a transition table can be clearer.</li>
+              <li>States that choose their successors depend on each other.</li>
+              <li>The whole machine is spread across classes, so it's harder to see every transition at once.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>State vs <a href="../strategy/">Strategy</a></h3>
+        <p>The class diagrams are almost identical: a context that delegates to an interchangeable object. The difference is who swaps the object. A client picks a strategy, usually once, and strategies don't know each other. States replace each other as a side effect of handling requests, and the client usually neither knows nor cares which one is current.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the delegate ever call something like <code>context.setState(...)</code>? Then it's State. If only the client sets it, it's Strategy.</p>
+      </article>
+      <article>
+        <h3>State vs <a href="../bridge/">Bridge</a></h3>
+        <p>Bridge also has an object that forwards work to an implementation behind an interface. But Bridge exists to let two hierarchies vary independently, and the implementation is normally chosen when the object is built and then left alone. In State the delegate changes as the object is used.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the delegate change in response to the object's own requests? State does; Bridge doesn't.</p>
+      </article>
+      <article>
+        <h3>State vs <a href="../memento/">Memento</a></h3>
+        <p>The names suggest a link, but the jobs differ. State decides what the object's methods do right now. Memento captures an object's data so it can be put back later, and says nothing about behaviour.</p>
+        <p class="tell"><b>Tell-tale sign:</b> State objects have methods that do the work; a memento is an opaque snapshot that only its originator can read.</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>State + <a href="../flyweight/">Flyweight</a>:</strong> states with no fields of their own can be shared by every context, so a thousand documents need only three state objects. <strong>State + <a href="../singleton/">Singleton</a>:</strong> the GoF TCP example makes each state a single shared instance. <strong>State + <a href="../memento/">Memento</a>:</strong> a snapshot that records the current state lets you undo a transition.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../behavioral/">See all eleven behavioral patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars,RM}=DP;
+
+/* Animate a packet along a curved path (the engine's send() only does straight lines) */
+function along(d,path,label){
+  return new Promise(res=>{
+    path.classList.add('on');
+    const g=mk('g',{class:'pk'},d.gP);
+    mk('circle',{r:'7'},g);
+    if(label){const t=mk('text',{y:'-13','text-anchor':'middle'},g);t.textContent=label}
+    const L=path.getTotalLength(),dur=RM?0:800,t0=performance.now();
+    const step=now=>{
+      const k=dur?Math.min(1,(now-t0)/dur):1;
+      const e=k<.5?2*k*k:1-((2-2*k)**2)/2;
+      const p=path.getPointAtLength(L*e);
+      g.setAttribute('transform',`translate(${p.x} ${p.y})`);
+      if(k<1)requestAnimationFrame(step);
+      else{g.remove();path.classList.remove('on');res()}
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+/* ---------- Hero: a document workflow driven by state objects ---------- */
+// For each state and request: [next state or null, short description, what happened]
+const ST={
+  draft:{x:85,name:'Draft',cls:'DraftState',
+    publish:['review','moves to Review','sent the draft to review'],
+    approve:[null,'refuses','refused, because nobody can approve a draft that was never submitted'],
+    reject:[null,'ignores it','ignored it, because there is nothing to reject yet']},
+  review:{x:260,name:'Review',cls:'ReviewState',
+    publish:[null,'ignores it','ignored it, because the document is already waiting for a reviewer'],
+    approve:['pub','moves to Published','published the document'],
+    reject:['draft','moves back to Draft','sent it back to the author as a draft']},
+  pub:{x:435,name:'Published',cls:'PublishedState',
+    publish:[null,'ignores it','ignored it, because the document is already live'],
+    approve:[null,'ignores it','ignored it, because there is nothing left to approve'],
+    reject:['draft','moves back to Draft','took it offline and back to draft']}
+};
+const hero=new Diagram($('#hd'),$('#hlog'));
+hero.node('ui',{x:260,y:34,w:130,label:'Editor UI'});
+hero.node('doc',{x:260,y:130,w:190,label:'Document',sub:'state = Draft',hub:1});
+hero.edge('ui','doc');
+for(const k in ST)hero.node(k,{x:ST[k].x,y:300,w:130,label:ST[k].name,sub:ST[k].cls});
+
+// Transition arcs: [path, label x, label y, method]
+const ARCS={
+  'draft>review':['M130 275 Q172 228 215 275',172,246,'publish()'],
+  'review>pub':['M305 275 Q347 228 390 275',347,246,'approve()'],
+  'review>draft':['M215 325 Q172 372 130 325',172,368,'reject()'],
+  'pub>draft':['M435 325 Q260 470 85 325',260,416,'reject()']
+};
+const arcs={};
+for(const k in ARCS){
+  const [dd,lx,ly,lab]=ARCS[k];
+  arcs[k]=mk('path',{d:dd,class:'ed','marker-end':'url(#hd-ar)'},hero.gE);
+  const t=mk('text',{x:lx,y:ly,'text-anchor':'middle',class:'el'},hero.gE);t.textContent=lab;
+}
+
+let cur=null,ptr=null;
+function point(k){
+  if(ptr){ptr.remove();delete hero.edges['doc>'+cur]}
+  cur=k;ptr=hero.edge('doc',k);
+  for(const s in ST)hero.cls(s,'acc',s===k);
+  hero.sub('doc','state = '+ST[k].name);
+  const s=ST[k];
+  $('#hbt').textContent=`While the document is in ${s.name}, ${s.cls} decides what each call does:`;
+  const dl=$('#hbeh');dl.replaceChildren();
+  for(const m of ['publish','approve','reject']){
+    const dt=document.createElement('dt'),c=document.createElement('code'),dd=document.createElement('dd');
+    c.textContent=m+'()';dt.append(c);dd.textContent=s[m][1];dl.append(dt,dd);
+  }
+}
+function act(m){
+  hero.run(async()=>{
+    const s=ST[cur],[to,,what]=s[m];
+    await hero.send('ui','doc',m+'()');
+    await hero.send('doc',cur,m+'()');
+    if(to){
+      await along(hero,arcs[cur+'>'+to],'setState()');
+      point(to);
+      hero.log(`Document passed ${m}() to ${s.cls}, which ${what}. From now on Document delegates to ${ST[to].cls}.`);
+    }else{
+      hero.flash(cur);
+      hero.log(`Document passed ${m}() to ${s.cls}, which ${what}. Document itself checked nothing.`);
+    }
+  });
+}
+point('draft');
+$('#hp').addEventListener('click',()=>act('publish'));
+$('#ha').addEventListener('click',()=>act('approve'));
+$('#hr').addEventListener('click',()=>act('reject'));
+
+/* ---------- Switch statements vs state classes ---------- */
+const ALL=[
+  ['Draft',['→ Review','refuse','ignore']],
+  ['Review',['ignore','→ Published','→ Draft']],
+  ['Published',['ignore','ignore','→ Draft']],
+  ['Scheduled',['→ Published','ignore','→ Draft']],
+  ['Archived',['refuse','refuse','refuse']]
+];
+const METH=['publish','approve','reject'];
+const sw=new Diagram($('#sw'),null);
+let sN=3,fresh=-1;
+function drawSw(){
+  sw.clear();
+  // Left: one class, one switch per method
+  sw.node('ld',{x:128,y:22,w:236,h:36,label:'Document',hub:1});
+  let y=50;
+  METH.forEach((m,mi)=>{
+    const h=30+sN*18;
+    const g=mk('g',{class:'nd'+(fresh>=0?' hit':'')},sw.gN);
+    mk('rect',{x:10,y,width:236,height:h,rx:'7'},g);
+    const t=mk('text',{x:22,y:y+21,class:'nl'},g);t.textContent=m+'() { switch }';
+    for(let i=0;i<sN;i++){
+      const ty=y+21+18*(i+1);
+      const tt=mk('text',{x:36,y:ty,class:'ns'},g);tt.textContent=`case ${ALL[i][0]}: ${ALL[i][1][mi]}`;
+      if(i===fresh){const a=mk('g',{class:'nd acc'},sw.gN);mk('rect',{x:20,y:ty-11,width:8,height:14,rx:'2'},a)}
+    }
+    y+=h+8;
+  });
+  // Right: Document forwards to one class per state
+  sw.node('rd',{x:392,y:22,w:236,h:36,label:'Document',hub:1});
+  mk('line',{x1:392,y1:44,x2:392,y2:80,class:'ed','marker-end':'url(#sw-ar)'},sw.gE);
+  const lt=mk('text',{x:392,y:66,'text-anchor':'middle',class:'el'},sw.gE);lt.textContent='state.publish(this)';
+  mk('rect',{x:274,y:84,width:236,height:46+sN*52,rx:'8',class:'frame'},sw.gE);
+  const ft=mk('text',{x:392,y:104,'text-anchor':'middle',class:'ft'},sw.gE);ft.textContent='each class implements State';
+  for(let i=0;i<sN;i++)sw.node('s'+i,{x:392,y:136+i*52,w:210,h:40,label:ALL[i][0]+'State',cls:i===fresh?'acc':''});
+  bars($('#sbars'),[
+    {label:'switch version: case branches inside Document',val:3*sN},
+    {label:'State classes: case branches inside Document',val:0,on:true}
+  ],15);
+  const add=$('#sadd');add.disabled=sN>=ALL.length;
+  add.textContent=sN<ALL.length?`Add a state: ${ALL[sN][0]}`:'No more sample states';
+}
+$('#sadd').addEventListener('click',()=>{
+  if(sN>=ALL.length)return;
+  fresh=sN;sN++;drawSw();
+  const n=ALL[fresh][0];
+  $('#sdep').textContent=`Adding ${n}: the switch version edits all ${METH.length} methods of Document, and each one grows by a case. The State version adds one class, ${n}State, and Document is untouched. In both versions, any state that can move to ${n} also changes.`;
+});
+$('#sres').addEventListener('click',()=>{
+  sN=3;fresh=-1;drawSw();
+  $('#sdep').textContent='Three states and three methods. Add a state and count what you have to touch.';
+});
+drawSw();
+$('#sdep').textContent='Three states and three methods. Add a state and count what you have to touch.';
+}
+</script>
+</body>
+</html>

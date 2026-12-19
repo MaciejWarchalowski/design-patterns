@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interpreter pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Interpreter pattern: edit a boolean rule, watch its syntax tree evaluate itself node by node, see why every grammar rule becomes a class, TypeScript code, and how it differs from Composite and Visitor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="interpreter">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: a rule parsed into a tree of expression objects, evaluated live -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 430" role="img" aria-label="The abstract syntax tree of a boolean rule: And, Or and Not nodes above variable leaves. interpret calls travel down and true or false values travel back up."></svg>
+      <figcaption>The rule is parsed into a tree of expression objects. Interpret sends <code>interpret(context)</code> down the tree and values come back up. Click any node to interpret just that subtree.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../behavioral/">Behavioral pattern</a></p>
+      <h1>Interpreter</h1>
+      <p class="lede">Write down the grammar of a small language and turn each rule into a class. A sentence in the language becomes a tree of those objects, and running the sentence means asking the root of the tree to interpret itself.</p>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Example rule">
+          <button id="ip1" type="button" aria-pressed="true">Alarm</button>
+          <button id="ip2" type="button" aria-pressed="false">Porch light</button>
+          <button id="ip3" type="button" aria-pressed="false">Eco mode</button>
+        </div>
+      </div>
+      <form id="iform" class="ctl" autocomplete="off">
+        <label for="iex">Rule</label>
+        <input id="iex" type="text" spellcheck="false" style="flex:1 1 13em">
+        <button type="submit">Parse</button>
+      </form>
+      <div class="ctl" role="group" aria-label="Context: variable values">
+        <span>Context:</span>
+        <label class="chip"><input type="checkbox" id="v-motion" checked> motion</label>
+        <label class="chip"><input type="checkbox" id="v-home"> home</label>
+        <label class="chip"><input type="checkbox" id="v-smoke"> smoke</label>
+        <label class="chip"><input type="checkbox" id="v-night" checked> night</label>
+      </div>
+      <div class="ctl">
+        <button id="igo" type="button" class="go">Interpret</button>
+        <span>Result:</span><span class="big" id="ires" aria-live="polite">?</span>
+      </div>
+      <ul class="log" id="ilog"><li>Press Interpret, change the context, or type your own rule using and, or, not and brackets.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>One class per grammar rule, and the tree evaluates itself</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>Some questions come back again and again in slightly different forms: does this text match a pattern, which rows pass this filter, should this alert fire. Writing new code for every variation doesn't scale. If the variations can be written as sentences in a simple language, you can write one interpreter and let people write the sentences.</p>
+        <h3>The fix</h3>
+        <p>Write the grammar, then make one class per rule. Terminal rules, such as a variable or a literal, become leaf classes. Rules built from other rules, such as <em>and</em>, <em>or</em> and <em>not</em>, become classes that hold their sub-expressions. Every class implements <code>interpret(context)</code>. A sentence becomes a tree of these objects, its abstract syntax tree, and calling <code>interpret</code> on the root evaluates the whole sentence.</p>
+        <p>Parsing is not part of the pattern. The tree can come from a hand-written parser, a parser generator, or code that builds it directly.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>AbstractExpression</dt><dd>Declares <code>interpret(context)</code>, shared by every node in the tree.</dd>
+          <dt>TerminalExpression</dt><dd>A leaf rule, such as a variable. It reads its value from the context.</dd>
+          <dt>NonterminalExpression</dt><dd>One class per composite rule, such as <code>And</code>, <code>Or</code> and <code>Not</code>. It holds sub-expressions and combines their results.</dd>
+          <dt>Context</dt><dd>What the sentence is evaluated against, such as the current variable values.</dd>
+          <dt>Client</dt><dd>Builds the tree, or gets it from a parser, and calls <code>interpret</code> on the root.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>The grammar is small and simple.</li>
+          <li>The same kind of question is asked over and over, and the rules change more often than the code.</li>
+          <li>Speed is not the main concern. If it is, translate the tree into a faster form first; regular expressions, for example, are often compiled into state machines.</li>
+        </ul>
+        <p class="mute">The GoF book motivates the pattern with regular expressions, using classes for literals, sequences, alternations and repetitions. Its sample code is a boolean expression interpreter much like the one above, with a <code>Context</code> that maps variable names to values.</p>
+      </div>
+      <figure>
+        <svg id="gd" class="dg" viewBox="0 0 520 300" role="img" aria-label="An abstract Expression class with one subclass per grammar rule"></svg>
+        <div class="code"><pre id="ggram"></pre></div>
+        <div class="ctl">
+          <button id="gR" type="button" class="go">Add a grammar rule</button>
+          <button id="gO" type="button">Add an operation</button>
+          <button id="gX" type="button">Reset</button>
+        </div>
+        <div class="bars" id="gbars"></div>
+        <figcaption>Every rule you add is another class. Every operation you add, such as print, simplify or type-check, is another method in every class.</figcaption>
+        <ul class="log" id="glog"><li>Add rules and operations and watch the work grow.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Interpreter examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="ic1">Boolean rules · TypeScript</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="ic1"><code><span class="c">// Grammar:  Expr ::= name | "not" Expr | Expr "and" Expr | Expr "or" Expr</span>
+type Context = Map&lt;string, boolean&gt;;
+
+interface Expr { interpret(ctx: Context): boolean; }
+
+<span class="c">// Terminal expression: reads the context</span>
+class Var implements Expr {
+  constructor(readonly name: string) {}
+  interpret(ctx: Context): boolean {
+    const v = ctx.get(this.name);
+    if (v === undefined) throw new Error(`unknown variable ${this.name}`);
+    return v;
+  }
+}
+
+<span class="c">// Nonterminal expressions: one class per rule</span>
+class Not implements Expr {
+  constructor(readonly e: Expr) {}
+  interpret(ctx: Context) { return !this.e.interpret(ctx); }
+}
+class And implements Expr {
+  constructor(readonly l: Expr, readonly r: Expr) {}
+  interpret(ctx: Context) { return this.l.interpret(ctx) &amp;&amp; this.r.interpret(ctx); }
+}
+class Or implements Expr {
+  constructor(readonly l: Expr, readonly r: Expr) {}
+  interpret(ctx: Context) { return this.l.interpret(ctx) || this.r.interpret(ctx); }
+}
+
+<span class="c">// smoke or (motion and not home), built by hand; a parser would build the same tree</span>
+const alarm: Expr = new Or(
+  new Var("smoke"),
+  new And(new Var("motion"), new Not(new Var("home"))),
+);
+
+const ctx: Context = new Map([
+  ["smoke", false], ["motion", true], ["home", false],
+]);
+alarm.interpret(ctx);   <span class="c">// true</span>
+ctx.set("home", true);
+alarm.interpret(ctx);   <span class="c">// false: same tree, new context</span></code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>Regular expressions:</strong> Java's <code>java.util.regex.Pattern</code> compiles a pattern into linked node objects (character classes, branches, loops), each with its own <code>match</code> method.</li>
+          <li><strong>Spring Expression Language (SpEL):</strong> expressions are parsed into a tree of node classes such as <code>OpAnd</code>, <code>OpOr</code> and <code>MethodReference</code>, and each node evaluates itself.</li>
+          <li><strong>math.js:</strong> <code>math.parse("x^2 + 1")</code> returns a tree of <code>OperatorNode</code>, <code>SymbolNode</code> and <code>ConstantNode</code> objects that you evaluate against a scope.</li>
+          <li><strong>Filters and rule engines:</strong> a SQL <code>WHERE</code> clause, a search filter or a feature-flag targeting rule is parsed into an expression tree and evaluated for each row or user. Production databases usually compile that tree further for speed.</li>
+          <li><strong>Tree-walking interpreters</strong> for small scripting and configuration languages.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>Easy to extend the grammar: add a class.</li>
+              <li>Each rule's class is small and easy to test.</li>
+              <li>Sentences are data. You can store them, send them, and let users edit them without a redeploy.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>Big grammars.</strong> Past a dozen or so rules, a parser generator such as ANTLR plus a Visitor is easier to maintain.</li>
+              <li>Tree-walking is slow next to compiled code or bytecode.</li>
+              <li>Every new operation adds a method to every class.</li>
+              <li>Sentences from users need limits on depth and run time.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Interpreter vs <a href="../composite/">Composite</a></h3>
+        <p>The structure is the same: leaves and containers behind one interface, with containers forwarding calls to their children. Composite is about treating part-whole hierarchies uniformly, whatever they mean. Interpreter is a composite whose tree is a sentence in a language, and whose main operation evaluates it.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is there a grammar that says which trees are valid? Then it's an interpreter.</p>
+      </article>
+      <article>
+        <h3>Interpreter vs <a href="../visitor/">Visitor</a></h3>
+        <p>In Interpreter, each node class carries its own <code>interpret</code>, so adding a rule is easy but adding an operation touches every class. Visitor moves operations out of the nodes: a new operation is one new visitor class, but a new rule means a new method in every visitor.</p>
+        <p class="tell"><b>Tell-tale sign:</b> what changes more often, the grammar or the operations on it?</p>
+      </article>
+      <article>
+        <h3>Interpreter vs <a href="../command/">Command</a></h3>
+        <p>Both turn behaviour into objects. A command is one request, or a flat list of them in a macro. An interpreter evaluates sentences with structure: nesting, operators and precedence. When a list of commands starts to need conditions and loops, you are writing an interpreter.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the input have a grammar, or is it a sequence of requests?</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Interpreter + <a href="../composite/">Composite</a>:</strong> the syntax tree is a composite. <strong>Interpreter + <a href="../visitor/">Visitor</a>:</strong> keep <code>interpret</code> in the nodes, put printing, checking and optimising in visitors. <strong>Interpreter + <a href="../flyweight/">Flyweight</a>:</strong> share terminal symbols, such as one <code>Var</code> object per name. <strong>Interpreter + <a href="../iterator/">Iterator</a>:</strong> walk the tree without knowing its shape.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../behavioral/">See all eleven behavioral patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars,seg}=DP;
+const txt=(g,x,y,s,anchor)=>{const t=mk('text',{x,y,'text-anchor':anchor||'middle',class:'ft'},g);t.textContent=s;return t};
+
+/* ---------- Hero: parse a rule, draw its tree, interpret it ---------- */
+const VARS=['motion','home','smoke','night'];
+const PRESETS=['smoke or (motion and not home)','night and (motion or not home)','not home and not night'];
+const CLS={or:'OrExp',and:'AndExp',not:'NotExp',var:'VarExp'};
+const ctx={};
+for(const v of VARS)ctx[v]=$('#v-'+v).checked;
+
+// A tiny recursive-descent parser. It is not part of the pattern: it only builds the tree.
+function parse(src){
+  const toks=src.toLowerCase().match(/\(|\)|[a-z]+|\S/g)||[];
+  let i=0;
+  const peek=()=>toks[i];
+  function expr(){let l=term();while(peek()==='or'){i++;l={t:'or',k:[l,term()]}}return l}
+  function term(){let l=fac();while(peek()==='and'){i++;l={t:'and',k:[l,fac()]}}return l}
+  function fac(){
+    const t=peek();
+    if(t==='not'){i++;return {t:'not',k:[fac()]}}
+    if(t==='('){i++;const e=expr();if(peek()!==')')throw new Error('a “(” is never closed');i++;return e}
+    if(VARS.includes(t)){i++;return {t:'var',name:t}}
+    if(t===undefined)throw new Error('the rule ends too early');
+    if(/^[a-z]+$/.test(t)&&!['and','or'].includes(t))throw new Error(`unknown variable “${t}”: use motion, home, smoke or night`);
+    throw new Error(`unexpected “${t}”`);
+  }
+  const e=expr();
+  if(i<toks.length)throw new Error(`unexpected “${toks[i]}”`);
+  return e;
+}
+
+const I=new Diagram($('#hd'),$('#ilog'));
+let root=null,nodes=[];
+function layout(r){
+  const leaves=[],all=[];let depth=0,id=0;
+  (function walk(n,d,p){n.d=d;n.id='n'+id++;n.p=p;all.push(n);depth=Math.max(depth,d);
+    if(n.t==='var')leaves.push(n);else n.k.forEach(c=>walk(c,d+1,n))})(r,0,null);
+  if(leaves.length>5)throw new Error('keep it to five variables or fewer so the tree fits');
+  if(depth>4)throw new Error('keep the nesting to five levels so the tree fits');
+  const sw=Math.min(130,500/leaves.length),off=(520-sw*leaves.length)/2;
+  leaves.forEach((n,i)=>{n.x=off+sw*(i+.5)});
+  (function px(n){if(n.t!=='var'){n.k.forEach(px);n.x=(n.k[0].x+n.k[n.k.length-1].x)/2}})(r);
+  const gap=depth?Math.min(95,340/depth):0;
+  for(const n of all){n.y=45+n.d*gap;n.w=Math.min(n.t==='var'?100:88,sw-6)}
+  nodes=all;
+}
+function draw(){
+  I.clear();
+  for(const n of nodes){
+    const g=I.node(n.id,{x:n.x,y:n.y,w:n.w,label:n.t==='var'?n.name:n.t[0].toUpperCase()+n.t.slice(1),sub:CLS[n.t],hub:n===root});
+    g.setAttribute('tabindex','0');g.setAttribute('role','button');g.dataset.id=n.id;
+    g.setAttribute('aria-label',n.t==='var'?`Interpret the variable ${n.name}`:`Interpret the ${n.t} subtree`);
+  }
+  for(const n of nodes)if(n.p)I.edge(n.p.id,n.id);
+}
+function resetSubs(){for(const n of nodes){I.sub(n.id,CLS[n.t]);I.cls(n.id,'ghost',false)}}
+function show(src){
+  const r=parse(src);layout(r);root=r;draw();
+  $('#ires').textContent='?';
+}
+const say=n=>n.t==='var'?n.name:n.t[0].toUpperCase()+n.t.slice(1);
+let visits=0,notes=[];
+function skip(n){
+  const all=[];(function w(m){all.push(m);if(m.k)m.k.forEach(w)})(n);
+  for(const m of all){I.cls(m.id,'ghost',true);I.sub(m.id,'not asked')}
+}
+async function call(p,c){
+  await I.send(p.id,c.id,'interpret');
+  const v=await ev(c);
+  await I.send(c.id,p.id,String(v));
+  return v;
+}
+async function ev(n){
+  visits++;
+  if(n.t==='var'){const v=!!ctx[n.name];I.sub(n.id,'= '+v);I.flash(n.id);return v}
+  const [a,b]=n.k;
+  const va=await call(n,a);
+  let v;
+  if(n.t==='not')v=!va;
+  else if(n.t==='and'&&!va){skip(b);notes.push('And got false on its left, so it never asked its right side.');v=false}
+  else if(n.t==='or'&&va){skip(b);notes.push('Or got true on its left, so it never asked its right side.');v=true}
+  else v=await call(n,b);
+  I.sub(n.id,'= '+v);
+  return v;
+}
+let busy=false,again=null;
+function go(start){
+  if(!root)return;
+  if(busy){again=start;return}
+  busy=true;
+  I.run(async()=>{
+    if(!nodes.includes(start))return;
+    resetSubs();visits=0;notes=[];
+    I.flash(start.id);
+    const v=await ev(start);
+    const whole=start===root;
+    if(whole)$('#ires').textContent=String(v);
+    const total=(function c(m){return 1+(m.k?m.k.reduce((s,x)=>s+c(x),0):0)})(start);
+    I.log((whole?`interpret() on the root: ${v}. `:`Interpreting just the ${say(start)} subtree: ${v}. Every node is an expression in its own right. `)+
+      `${visits} of ${total} nodes were asked.`+(notes.length?' '+notes[notes.length-1]:''));
+  }).then(()=>{busy=false;if(again){const s=again;again=null;go(nodes.includes(s)?s:root)}});
+}
+const pb=[$('#ip1'),$('#ip2'),$('#ip3')];
+pb.forEach((b,i)=>b.addEventListener('click',()=>{
+  seg(pb,b);$('#iex').value=PRESETS[i];
+  I.run(async()=>{show(PRESETS[i]);I.log(`Parsed “${PRESETS[i]}” into ${nodes.length} expression objects. Press Interpret to evaluate it.`)});
+}));
+$('#iform').addEventListener('submit',e=>{
+  e.preventDefault();
+  const src=$('#iex').value.trim().slice(0,120);
+  I.run(async()=>{
+    try{show(src);seg(pb,pb[PRESETS.indexOf(src)]||null);I.log(`Parsed your rule into ${nodes.length} expression objects. The same classes, a different tree.`);go(root)}
+    catch(err){I.log('Could not parse: '+err.message+'. The old tree is still shown.')}
+  });
+});
+for(const v of VARS)$('#v-'+v).addEventListener('change',e=>{
+  ctx[v]=e.target.checked;
+  I.log(`Context: ${v} is now ${ctx[v]}. Same tree, new context.`);
+  go(root);
+});
+$('#igo').addEventListener('click',()=>go(root));
+const hsvg=$('#hd');
+const pick=e=>{const g=e.target.closest('[data-id]');return g&&nodes.find(n=>n.id===g.dataset.id)};
+hsvg.addEventListener('click',e=>{const n=pick(e);if(n)go(n)});
+hsvg.addEventListener('keydown',e=>{const n=pick(e);if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(n)}});
+$('#iex').value=PRESETS[0];show(PRESETS[0]);
+
+/* ---------- Grammar rules become classes ---------- */
+const RULES=[['VarExp','name'],['NotExp','not E'],['AndExp','E and E'],['OrExp','E or E'],
+  ['Literal','true | false'],['XorExp','E xor E'],['Compare','N < N'],['Number','digits']];
+const OPS=['interpret','print','simplify','typeCheck'];
+const G=new Diagram($('#gd'),$('#glog'));
+let nr=4,no=1;
+const at=i=>({x:70+(i%4)*127,y:i<4?150:240});
+function gdraw(){
+  G.clear();
+  G.node('ex',{x:260,y:45,w:190,label:'Expression',sub:`${no} abstract method${no>1?'s':''}`,hub:1});
+  for(let i=0;i<nr;i++){const p=at(i);G.node('r'+i,{x:p.x,y:p.y,w:116,label:RULES[i][0],sub:RULES[i][1]})}
+  for(let i=0;i<nr;i++)G.edge('r'+i,'ex');
+  if(nr<RULES.length)txt(G.gE,at(nr).x,at(nr).y+5,'next rule…');
+  const lines=RULES.slice(0,nr).map(([c,r],i)=>(i?'   | ':'E ::= ')+r.padEnd(14)+'→ '+c);
+  $('#ggram').textContent=lines.join('\n')+'\n\nOperations: '+OPS.slice(0,no).map(o=>o+'()').join(', ');
+  bars($('#gbars'),[
+    {label:'Classes (one per rule)',val:nr},
+    {label:'Methods to write (classes × operations)',val:nr*no,on:nr*no>=16}
+  ],32);
+  $('#gR').disabled=nr>=RULES.length;$('#gO').disabled=no>=OPS.length;
+}
+$('#gR').addEventListener('click',()=>G.run(async()=>{
+  if(nr>=RULES.length)return;
+  nr++;gdraw();
+  const [c,r]=RULES[nr-1];
+  await G.send('r'+(nr-1),'ex','extends');
+  G.log(`The rule “${r}” became the class ${c}, which must implement ${no>1?`all ${no} operations`:'the one operation, interpret()'}.`+(nr*no>=16?' At this size a parser generator and a Visitor are usually easier to maintain.':''));
+}));
+$('#gO').addEventListener('click',()=>G.run(async()=>{
+  if(no>=OPS.length)return;
+  no++;gdraw();
+  const op=OPS[no-1];
+  await Promise.all([...Array(nr).keys()].map(i=>G.send('ex','r'+i,op+'()')));
+  G.log(`Adding ${op}() meant editing all ${nr} classes.`+(nr*no>=16?' This is the point where operations usually move into a Visitor.':''));
+}));
+$('#gX').addEventListener('click',()=>G.run(async()=>{nr=4;no=1;gdraw();G.log('Back to the four rules of the boolean grammar and one operation.')}));
+gdraw();
+}
+</script>
+</body>
+</html>

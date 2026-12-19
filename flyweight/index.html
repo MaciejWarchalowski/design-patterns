@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flyweight pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Flyweight pattern: plant a forest of shared tree types, split intrinsic from extrinsic state, code in TypeScript and Java, and how it differs from Singleton, Prototype and caching proxies.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="flyweight">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: many trees pointing at a few shared tree types -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="fd" class="dg" viewBox="0 0 520 400" role="img" aria-label="A forest client, a tree factory, five tree objects and the shared tree types they point to"></svg>
+      <figcaption>Plant trees and watch the factory hand out shared types. Click Forest to draw every tree, or click a species to see which trees share it. The diagram shows the five newest trees.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../structural/">Structural pattern</a></p>
+      <h1>Flyweight</h1>
+      <p class="lede">Share the state that many objects have in common instead of giving each one its own copy. Each object keeps only what makes it different, so you can afford very large numbers of them.</p>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Storage">
+          <button id="fm1" type="button" aria-pressed="false">No sharing</button>
+          <button id="fm2" type="button" aria-pressed="true">Shared flyweights</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <button id="fp" type="button" class="go">Plant a tree</button>
+        <button id="fdr" type="button">Draw the forest</button>
+      </div>
+      <div class="ctl">
+        <label for="fn">Forest size: <span id="fnv">100,000</span> trees</label>
+        <input id="fn" type="range" min="0" max="6" step="1" value="4">
+      </div>
+      <div class="bars" id="fbars"></div>
+      <p id="fdep" class="small"></p>
+      <p class="small mute">Assumed sizes: the species data (mesh, bark texture, colours) is 2,048 bytes. A tree's own fields (position, scale and one reference) are 32 bytes.</p>
+      <ul class="log" id="flog"><li>Plant a tree, or click Forest in the diagram.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>Share what is the same, pass in what is different</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>Some designs want an object for every tiny thing: every tree in a game world, every character in a document, every particle in an effect. Most of each object's data is the same as thousands of others: the same mesh, the same glyph outline, the same sprite. Storing a copy in each object multiplies memory by the object count, and at some point you can't afford the design any more.</p>
+        <h3>The fix</h3>
+        <p>Split each object's state in two. <em>Intrinsic</em> state doesn't depend on where the object is used, so one immutable object can hold it for everyone: that object is the flyweight. <em>Extrinsic</em> state depends on context, such as a position or a size, so it stays outside and is passed in when an operation runs, as in <code>type.draw(x, y)</code>. A factory makes sure there is only one flyweight per distinct intrinsic state.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Flyweight</dt><dd>The interface whose operations take extrinsic state as arguments, e.g. <code>draw(x, y)</code>.</dd>
+          <dt>ConcreteFlyweight</dt><dd>Holds intrinsic state only. It must be immutable, because many contexts share it.</dd>
+          <dt>Unshared flyweight</dt><dd>An object with the same interface that isn't shared, such as a row or column object that holds child glyphs.</dd>
+          <dt>FlyweightFactory</dt><dd>Keeps a pool and returns the existing flyweight for a key, creating it on first request.</dd>
+          <dt>Client / context</dt><dd>Stores or computes the extrinsic state and keeps a reference to its flyweight.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>The application uses a very large number of objects, and storing them costs too much.</li>
+          <li>Most of each object's state can be moved outside it.</li>
+          <li>Once that state is moved out, many groups of objects collapse into a few shared ones.</li>
+          <li>Nothing depends on telling the objects apart by identity, because shared objects are identical.</li>
+        </ul>
+        <p class="mute">The GoF book's own example is a document editor in which every character is a glyph object. Each letter of a font is one shared glyph, and its position and typeface come from the surrounding structure at draw time.</p>
+      </div>
+      <figure>
+        <svg id="fs" class="dg" viewBox="0 0 520 380" role="img" aria-label="Five tree fields, each placed either in the shared flyweight or in the per-tree context. Click a field to move it."></svg>
+        <div class="ctl">
+          <button id="fsr" type="button">Reset to the usual split</button>
+        </div>
+        <div class="bars" id="fsbars"></div>
+        <p id="fsn" class="small"></p>
+        <figcaption>Try it: decide which fields go in the flyweight. Click a field to move it across. The numbers are for 10,000 trees of 3 species in 5 sizes.</figcaption>
+        <ul class="log" id="fslog"><li>Click a field to move it to the other side.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Flyweight examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="fc1">Forest · TypeScript</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="fc2">Glyphs · Java</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="fc1"><code><span class="c">// Flyweight: intrinsic state only, shared and never changed</span>
+class TreeType {
+  constructor(
+    readonly name: string,
+    readonly color: string,
+    readonly texture: Uint8Array,   <span class="c">// the heavy part</span>
+  ) {}
+  <span class="c">// Extrinsic state arrives as arguments</span>
+  draw(canvas: string[], x: number, y: number): void {
+    canvas.push(`${this.name} at ${x},${y}`);
+  }
+}
+
+<span class="c">// Factory: one TreeType per distinct key</span>
+class TreeFactory {
+  private static pool = new Map&lt;string, TreeType&gt;();
+  static getType(name: string, color: string): TreeType {
+    const key = `${name}/${color}`;
+    let type = this.pool.get(key);
+    if (!type) {
+      type = new TreeType(name, color, new Uint8Array(2048));
+      this.pool.set(key, type);
+    }
+    return type;
+  }
+  static get size(): number { return this.pool.size; }
+}
+
+<span class="c">// Context: the per-tree state plus a reference to the flyweight</span>
+class Tree {
+  constructor(private x: number, private y: number, private type: TreeType) {}
+  draw(canvas: string[]) { this.type.draw(canvas, this.x, this.y); }
+}
+
+const species = ["Oak", "Pine", "Birch"];
+const forest: Tree[] = [];
+for (let i = 0; i &lt; 100000; i++) {
+  const type = TreeFactory.getType(species[i % 3], "green");
+  forest.push(new Tree(i % 1000, Math.floor(i / 1000), type));
+}
+const canvas: string[] = [];
+forest.forEach(t =&gt; t.draw(canvas));
+console.log(forest.length, TreeFactory.size); <span class="c">// 100000 3</span></code></pre>
+<pre id="fc2" hidden><code><span class="c">// Flyweight: a character's shape, shared and immutable</span>
+record Glyph(char ch, String font) {
+    void draw(int x, int y, int size) {         <span class="c">// extrinsic state</span>
+        System.out.printf("%c %s (%d,%d) %dpt%n", ch, font, x, y, size);
+    }
+}
+
+final class GlyphFactory {
+    private final Map&lt;String, Glyph&gt; pool = new HashMap&lt;&gt;();
+    Glyph get(char ch, String font) {
+        return pool.computeIfAbsent(font + ':' + ch, k -&gt; new Glyph(ch, font));
+    }
+    int size() { return pool.size(); }
+}
+
+<span class="c">// Context: where one character sits on the page</span>
+record Placed(Glyph glyph, int x, int y, int size) {
+    void draw() { glyph.draw(x, y, size); }
+}
+
+GlyphFactory glyphs = new GlyphFactory();
+List&lt;Placed&gt; page = new ArrayList&lt;&gt;();
+String text = "hello world";
+for (int i = 0; i &lt; text.length(); i++)
+    page.add(new Placed(glyphs.get(text.charAt(i), "Serif"), i * 8, 0, 12));
+page.forEach(Placed::draw);
+System.out.println(glyphs.size());   <span class="c">// 8 glyphs for 11 characters</span>
+
+<span class="c">// The JDK does the same for small boxed numbers:</span>
+<span class="c">// Integer.valueOf(100) == Integer.valueOf(100) is true, because</span>
+<span class="c">// values from -128 to 127 come from one shared cache.</span></code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>Java boxed values:</strong> <code>Integer.valueOf</code> returns cached objects for −128 to 127 by default, and <code>Boolean.valueOf</code> returns one of two shared objects.</li>
+          <li><strong>String interning:</strong> Java pools string literals and <code>String.intern()</code> returns the pooled copy. CPython interns many identifier-like strings and caches small integers.</li>
+          <li><strong>Game engines:</strong> thousands of entities reference one mesh and material asset, and GPU instancing draws them in one call with per-instance transforms. Unity's <code>sharedMaterial</code> versus <code>material</code> is this split exposed in an API.</li>
+          <li><strong>Text rendering:</strong> glyph caches and font atlases rasterise each character shape once and reuse it at every position.</li>
+          <li><strong>Particle systems and map tiles:</strong> each particle or tile stores a position and an index into a shared sprite sheet or tile set.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>Memory grows with the number of distinct kinds, not the number of objects.</li>
+              <li>Fewer allocations and less garbage to collect.</li>
+              <li>The shared data is immutable, so it's safe to share across threads.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>Mutation.</strong> Change a flyweight and every object that shares it changes too.</li>
+              <li>Callers must supply the extrinsic state on every call, which makes APIs clumsier.</li>
+              <li>Identity checks mislead: in Java, <code>==</code> on boxed 127 is true and on 128 is usually false.</li>
+              <li>The factory's pool can grow without limit. It may need weak references or eviction, and a lock if threads share it.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Flyweight vs <a href="../singleton/">Singleton</a></h3>
+        <p>A singleton guarantees exactly one instance of a class and gives everyone a way to reach it. A flyweight factory keeps one instance <em>per distinct intrinsic state</em>, so there can be many: one Oak, one Pine, one Birch. Flyweights must be immutable. A singleton often holds mutable state.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is there one object per class, or one per distinct value handed out by a keyed pool?</p>
+      </article>
+      <article>
+        <h3>Flyweight vs <a href="../prototype/">Prototype</a></h3>
+        <p>Both start from a shared template. Prototype copies it, so each object gets its own independent state that it may change. Flyweight never copies: every user points at the same object, and anything that differs is passed in from outside.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the code call <code>clone()</code> and then modify the result, or does it look up an existing object and never modify it?</p>
+      </article>
+      <article>
+        <h3>Flyweight vs a caching <a href="../proxy/">Proxy</a></h3>
+        <p>Both keep things in a map so they aren't built twice. A caching proxy stands in front of <em>one</em> subject and stores the results of its calls. A flyweight factory stores <em>objects</em> that many clients use at once, and it exists to cut memory, not to skip slow calls.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the map hold answers to requests, or shared objects that are then used with outside state?</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong><a href="../composite/">Composite</a> + Flyweight:</strong> the leaves of a tree, such as the characters in a document, are shared flyweights. They can't store a parent pointer, so the parent is passed in. <strong><a href="../state/">State</a> and <a href="../strategy/">Strategy</a> objects</strong> that hold no fields of their own can be shared as flyweights. The flyweight factory is often a single shared object, so it's commonly a <a href="../singleton/">Singleton</a> or a static class.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../structural/">See all seven structural patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names, values and byte sizes in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars,seg}=DP;
+const fmt=n=>n.toLocaleString('en');
+const wire=(g,label,data)=>{g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',label);g.dataset.act=data;return g};
+
+/* ---------- Hero: a forest of trees sharing a few tree types ---------- */
+const INTR=2048,EXTR=32,KINDS=['Oak','Pine','Birch'];
+const SEQ=['Birch','Oak','Pine','Oak','Birch','Pine','Pine','Oak'];
+const SIZES=[1000,5000,10000,50000,100000,500000,1000000];
+const TY=[50,125,200,275,350],KY={Oak:110,Pine:200,Birch:290};
+const hero=new Diagram($('#fd'),$('#flog'));
+let share=true,nTrees=100000;
+const st={
+  slots:[{k:'Oak',x:12,y:40,id:1},{k:'Pine',x:85,y:17,id:2},null,null,null],
+  made:new Set(['Oak','Pine']),cnt:{Oak:1,Pine:1,Birch:0},planted:2,seq:0
+};
+
+function drawBars(){
+  const mb=b=>+(b/1e6).toPrecision(3);
+  const no=mb(nTrees*(INTR+EXTR)),yes=mb(nTrees*EXTR+KINDS.length*INTR);
+  bars($('#fbars'),[
+    {label:'No sharing: memory in MB',val:no,on:!share},
+    {label:'Shared flyweights: memory in MB',val:yes,on:share}
+  ],no);
+  $('#fnv').textContent=fmt(nTrees);
+  $('#fdep').textContent=share
+    ?`${fmt(nTrees)} trees point to 3 shared TreeType objects. Each tree stores only its own 32 bytes.`
+    :`${fmt(nTrees)} trees each carry a full copy of their species data: ${fmt(nTrees)} copies of the same 3 things.`;
+}
+function drawHero(){
+  hero.clear();
+  wire(hero.node('forest',{x:75,y:110,w:120,label:'Forest',sub:'client'}),'Draw every tree in the forest','forest');
+  hero.node('fac',{x:75,y:290,w:126,label:'TreeFactory',sub:share?`pool: ${st.made.size} types`:'not used',hub:share,cls:share?'':'ghost'});
+  hero.edge('forest','fac',{});
+  st.slots.forEach((s,i)=>{
+    hero.node('t'+i,{x:260,y:TY[i],w:120,label:s?'Tree '+s.id:'Tree',sub:s?`x ${s.x}, y ${s.y}`:'empty',cls:s?'':'ghost'});
+    hero.edge('forest','t'+i,{arrow:'none'});
+  });
+  if(share){
+    for(const k of KINDS){
+      const on=st.made.has(k);
+      wire(hero.node(k,{x:440,y:KY[k],w:120,label:k,sub:on?`shared by ${fmt(st.cnt[k])}`:'not made yet',cls:on?'':'ghost'}),`Show which trees share the ${k} type`,k);
+    }
+    st.slots.forEach((s,i)=>{if(s)hero.edge('t'+i,s.k,{})});
+  }else{
+    st.slots.forEach((s,i)=>{
+      if(!s)return;
+      hero.node('d'+i,{x:440,y:TY[i],w:120,label:s.k+' data',sub:'2,048 B'});
+      hero.edge('t'+i,'d'+i,{});
+    });
+  }
+  drawBars();
+}
+function plant(){
+  hero.run(async()=>{
+    const k=SEQ[st.seq++%SEQ.length],id=++st.planted,i=(id-1)%5;
+    const tree={k,id,x:Math.floor(Math.random()*990)+5,y:Math.floor(Math.random()*990)+5};
+    if(share){
+      await hero.send('forest','fac',`get('${k}')`);
+      let fresh=false;
+      if(!st.made.has(k)){
+        await hero.send('fac',k,'new');
+        st.made.add(k);hero.cls(k,'ghost',false);hero.sub('fac',`pool: ${st.made.size} types`);
+        fresh=true;
+      }else hero.flash(k);
+      await hero.send('fac','forest',k);
+      await hero.send('forest','t'+i,'new Tree');
+      st.slots[i]=tree;st.cnt[k]++;drawHero();hero.flash('t'+i);
+      hero.log(fresh
+        ?`The factory had no ${k} yet, so it made one. Tree ${id} and every later ${k} will share it.`
+        :`Tree ${id} got the existing ${k} from the pool and stores only its own 32 bytes.`);
+    }else{
+      await hero.send('forest','t'+i,'new Tree');
+      st.slots[i]=tree;st.cnt[k]++;drawHero();
+      await hero.send('t'+i,'d'+i,'copy');
+      hero.log(`Tree ${id} got its own copy of the ${k} data: 2,080 bytes, 65 times what a sharing tree needs.`);
+    }
+  });
+}
+function drawForest(){
+  hero.run(async()=>{
+    const live=st.slots.map((s,i)=>s?i:-1).filter(i=>i>=0);
+    await Promise.all(live.map(i=>hero.send('forest','t'+i,'draw()')));
+    if(share){
+      await Promise.all(live.map(i=>hero.send('t'+i,st.slots[i].k,`${st.slots[i].x},${st.slots[i].y}`)));
+      const used=new Set(live.map(i=>st.slots[i].k));
+      hero.log(`Each tree passed its own position to a shared type, so ${used.size} TreeType objects drew ${live.length} trees.`);
+    }else{
+      await Promise.all(live.map(i=>hero.send('t'+i,'d'+i,'draw()')));
+      hero.log(`${live.length} trees drew from ${live.length} separate copies of species data, though only ${new Set(live.map(i=>st.slots[i].k)).size} are different.`);
+    }
+  });
+}
+function showKind(k){
+  hero.run(async()=>{
+    const idx=st.slots.map((s,i)=>s&&s.k===k?i:-1).filter(i=>i>=0);
+    if(!st.made.has(k)){hero.log(`No ${k} exists yet. The factory creates it the first time someone asks for one.`);return}
+    hero.flash(k);
+    await Promise.all(idx.map(i=>hero.send(k,'t'+i,'')));
+    hero.log(`${k} is one object. ${st.cnt[k]} planted trees point to it, ${idx.length} of them shown here.`);
+  });
+}
+const fsvg=$('#fd');
+const act=a=>{if(a==='forest')drawForest();else if(a)showKind(a)};
+fsvg.addEventListener('click',e=>{const g=e.target.closest('[data-act]');if(g)act(g.dataset.act)});
+fsvg.addEventListener('keydown',e=>{const g=e.target.closest('[data-act]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act(g.dataset.act)}});
+const fb=[$('#fm1'),$('#fm2')];
+fb[0].addEventListener('click',()=>{
+  share=false;seg(fb,fb[0]);
+  hero.run(async()=>{drawHero();hero.log('Without sharing, every tree owns a full copy of its species data.')});
+});
+fb[1].addEventListener('click',()=>{
+  share=true;seg(fb,fb[1]);
+  for(const k of KINDS)if(st.cnt[k]>0)st.made.add(k);
+  hero.run(async()=>{drawHero();hero.log('With flyweights, trees point to one shared object per species.')});
+});
+$('#fp').addEventListener('click',plant);
+$('#fdr').addEventListener('click',drawForest);
+$('#fn').addEventListener('input',e=>{nTrees=SIZES[+e.target.value];drawBars()});
+drawHero();
+
+/* ---------- Intrinsic vs extrinsic: move fields across ---------- */
+const fs=$('#fs');
+mk('rect',{x:10,y:34,width:240,height:334,rx:8,class:'frame'},fs);
+mk('rect',{x:270,y:34,width:240,height:334,rx:8,class:'frame'},fs);
+mk('text',{x:130,y:24,'text-anchor':'middle',class:'ft'},fs).textContent='Flyweight: shared';
+mk('text',{x:390,y:24,'text-anchor':'middle',class:'ft'},fs).textContent='Context: one per tree';
+const sd=new Diagram(fs,$('#fslog'));
+const N=10000;
+const F=[
+  {id:'sp',label:'Species name',sub:'16 B · 3 values',b:16,g:'sp'},
+  {id:'mesh',label:'Mesh',sub:'1,200 B · per species',b:1200,g:'sp'},
+  {id:'tex',label:'Bark texture',sub:'832 B · per species',b:832,g:'sp'},
+  {id:'pos',label:'Position',sub:'16 B · unique',b:16,g:'pos'},
+  {id:'sc',label:'Scale',sub:'8 B · 5 values',b:8,g:'sc'}
+];
+const DEF={sp:true,mesh:true,tex:true,pos:false,sc:false};
+for(const f of F)f.in=DEF[f.id];
+function measure(){
+  const inF=F.filter(f=>f.in),exF=F.filter(f=>!f.in);
+  let shared=0;
+  if(inF.length){
+    shared=1;
+    for(const g of new Set(inF.map(f=>f.g)))shared*=g==='sp'?3:g==='sc'?5:N;
+    shared=Math.min(shared,N);
+  }
+  const perTree=exF.reduce((s,f)=>s+f.b,0)+(inF.length?8:0);
+  const total=shared*inF.reduce((s,f)=>s+f.b,0)+N*perTree;
+  return {shared,perTree,total};
+}
+function drawSplit(){
+  sd.clear();
+  F.forEach((f,i)=>{
+    const g=sd.node(f.id,{x:f.in?130:390,y:80+i*60,w:204,label:f.label,sub:f.sub,cls:f.in?'hub':''});
+    wire(g,`Move ${f.label} to the ${f.in?'per-tree context':'shared flyweight'}`,f.id);
+  });
+  const m=measure(),kb=b=>Math.round(b/1000);
+  const base=N*F.reduce((s,f)=>s+f.b,0);
+  bars($('#fsbars'),[
+    {label:'No sharing at all: KB',val:kb(base)},
+    {label:'Your split: KB',val:kb(m.total),on:true}
+  ],kb(Math.max(base,m.total)));
+  $('#fsn').textContent=`Flyweights the factory must hold: ${fmt(m.shared)}. Bytes stored in each tree: ${m.perTree} (including an 8-byte reference when anything is shared).`;
+  return m;
+}
+function move(id){
+  const f=F.find(x=>x.id===id);if(!f)return;
+  sd.run(async()=>{
+    f.in=!f.in;
+    const m=drawSplit();sd.flash(id);
+    let why='';
+    if(f.id==='pos'&&f.in)why=' Position differs for every tree, so each "shared" object has exactly one user.';
+    else if(f.g==='sp'&&!f.in)why=` All ${fmt(N)} trees now carry their own ${f.label.toLowerCase()}.`;
+    else if(f.id==='sc'&&f.in)why=' Scale has only 5 values, so 15 flyweights cover every tree and each tree is 8 bytes lighter.';
+    sd.log(`${f.label} moved to the ${f.in?'flyweight':'context'}: ${fmt(m.shared)} flyweights, ${fmt(Math.round(m.total/1000))} KB in all.${why}`);
+  });
+}
+fs.addEventListener('click',e=>{const g=e.target.closest('[data-act]');if(g)move(g.dataset.act)});
+fs.addEventListener('keydown',e=>{const g=e.target.closest('[data-act]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();move(g.dataset.act)}});
+$('#fsr').addEventListener('click',()=>{
+  for(const f of F)f.in=DEF[f.id];
+  sd.run(async()=>{drawSplit();sd.log('Back to the usual split: species data is shared, position and scale stay with each tree.')});
+});
+drawSplit();
+}
+</script>
+</body>
+</html>

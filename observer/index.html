@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observer pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Observer pattern: a live price feed with observers you can attach and detach, polling compared with notification, TypeScript code, and how it differs from Mediator and Chain of Responsibility.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="observer">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="od" class="dg" viewBox="0 0 520 380" role="img" aria-label="PriceFeed subject sends one-way updates to PriceChart, PriceAlert and AuditLog observers"></svg>
+      <figcaption>Publish a price, then untick an observer: it detaches itself, and the feed's code doesn't change.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../behavioral/">Behavioral pattern</a></p>
+      <h1>Observer</h1>
+      <p class="lede">Set up a one-to-many dependency, so that when one object changes, every object that depends on it hears about it and updates automatically.</p>
+      <div class="ctl">
+        <button id="op" type="button" class="go">Publish a new price</button>
+      </div>
+      <div class="ctl" role="group" aria-label="Subscriptions">
+        <label class="chip"><input id="oc-chart" type="checkbox" checked> PriceChart</label>
+        <label class="chip"><input id="oc-alert" type="checkbox" checked> PriceAlert</label>
+        <label class="chip"><input id="oc-audit" type="checkbox" checked> AuditLog</label>
+      </div>
+      <ul class="log" id="olog"><li>PriceFeed starts at 100.00 with three observers attached.</li></ul>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>The subject broadcasts; it never needs to know who is listening</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>A price feed, a model or a sensor changes, and several other objects need to react. If the subject calls them by name, it has to change every time someone new is interested. If they poll it, they waste work and still lag behind.</p>
+        <h3>The fix</h3>
+        <p>Observers register themselves with <code>attach()</code>. When the subject changes, it loops over whoever is registered and calls <code>update()</code>. The subject knows only the Observer interface, never the concrete classes, so new observers can be added without touching it.</p>
+        <p><strong>Push or pull.</strong> The subject can push the new data in <code>update(value)</code>, or send a bare <code>update()</code> and let each observer pull what it needs. Push is simpler; pull keeps the subject from guessing what observers want.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Subject</dt><dd>Keeps the list of observers and offers <code>attach</code>, <code>detach</code> and <code>notify</code>.</dd>
+          <dt>ConcreteSubject</dt><dd>Holds the state and calls <code>notify</code> when it changes.</dd>
+          <dt>Observer</dt><dd>The <code>update()</code> interface.</dd>
+          <dt>ConcreteObserver</dt><dd>Reacts in its own way and may read the subject's state.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>A change to one object must update others, and you don't know in advance how many or which.</li>
+          <li>An object should notify others without making assumptions about who they are.</li>
+          <li>Two aspects of a design depend on each other, and you want to vary and reuse them separately.</li>
+        </ul>
+        <p class="mute">The GoF book's example is one set of data shown as a spreadsheet, a bar chart and a pie chart. Edit the data and all three views update, yet none of them knows about the others.</p>
+      </div>
+      <figure>
+        <svg id="pd" class="dg" viewBox="0 0 520 300" role="img" aria-label="Three observers either repeatedly ask the subject whether it changed, or wait for the subject to notify them"></svg>
+        <div class="ctl">
+          <div class="seg" role="group" aria-label="How observers learn about changes">
+            <button id="pp" type="button" aria-pressed="true">Polling</button>
+            <button id="pn" type="button" aria-pressed="false">Observer</button>
+          </div>
+          <button id="pgo" type="button" class="go">Run 10 ticks</button>
+        </div>
+        <div class="bars" id="pbars"></div>
+        <figcaption>Over 10 ticks the data changes twice. With polling, three observers ask on every tick. With Observer, the subject sends a message only when something changed.</figcaption>
+        <ul class="log" id="plog"><li>Pick a mode and run it.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header><span>TypeScript</span><button type="button" class="cp">Copy</button></header>
+<pre><code>interface Observer&lt;T&gt; { update(value: T): void; }
+
+class PriceFeed {
+  private observers = new Set&lt;Observer&lt;number&gt;&gt;();
+  attach(o: Observer&lt;number&gt;) { this.observers.add(o); }
+  detach(o: Observer&lt;number&gt;) { this.observers.delete(o); }
+
+  setPrice(p: number) {
+    for (const o of this.observers) o.update(p);  <span class="c">// broadcast; no idea who listens</span>
+  }
+}
+
+class PriceChart implements Observer&lt;number&gt; {
+  points: number[] = [];
+  update(p: number) { this.points.push(p); }
+}
+
+class PriceAlert implements Observer&lt;number&gt; {
+  constructor(private limit: number) {}
+  update(p: number) {
+    if (p &gt; this.limit) console.warn(`Price ${p} is above ${this.limit}`);
+  }
+}
+
+const feed = new PriceFeed();
+const chart = new PriceChart();
+feed.attach(chart);
+feed.attach(new PriceAlert(103));
+feed.setPrice(104.2);   <span class="c">// both observers react</span>
+feed.detach(chart);     <span class="c">// forget this and the chart leaks</span></code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>DOM events:</strong> <code>addEventListener</code> and <code>removeEventListener</code> are attach and detach.</li>
+          <li><strong>Reactive libraries:</strong> RxJS observables, and reactivity in Vue, MobX and signals.</li>
+          <li><strong>Language features:</strong> C# events, Java's <code>PropertyChangeListener</code>, Kotlin flows.</li>
+          <li><strong>MVC:</strong> the model notifies its views.</li>
+          <li><strong>Pub/sub:</strong> the same idea with a broker between publishers and subscribers, so neither side knows the other.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>Add observers without changing the subject.</li>
+              <li>Subscriptions can change at runtime.</li>
+              <li>The subject depends only on an interface.</li>
+              <li>No wasted polling.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li>The order of notifications isn't defined.</li>
+              <li>One update can trigger cascades, or even loops.</li>
+              <li><strong>Lapsed listeners:</strong> observers you forget to detach leak memory.</li>
+              <li>Control flow is hard to trace.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Observer vs <a href="../mediator/">Mediator</a></h3>
+        <p>Both remove direct links between objects. Observer is one-way: the subject broadcasts and doesn't care who listens. A mediator is two-way and decides who reacts to what.</p>
+        <p class="tell"><b>Tell-tale sign:</b> if the central object just loops over a list of listeners, it's a subject. If it contains rules like "when X changes, tell Y", it's a mediator.</p>
+      </article>
+      <article>
+        <h3>Observer vs <a href="../chain-of-responsibility/">Chain of Responsibility</a></h3>
+        <p>Observer delivers to every subscriber. A classic chain delivers to at most one handler. DOM events combine both: listeners observe each element, bubbling passes the event up a chain, and <code>stopPropagation()</code> ends it.</p>
+        <p class="tell"><b>Tell-tale sign:</b> should one event reach everyone interested, or should one request be answered once?</p>
+      </article>
+      <article>
+        <h3>Observer vs publish/subscribe</h3>
+        <p>Pub/sub isn't a GoF pattern, but it's Observer with a broker in the middle. Observers subscribe to a topic rather than to the subject, so publisher and subscribers don't even know each other's interfaces, and delivery can be asynchronous.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is there a named channel or topic between the two sides?</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Observer + <a href="../mediator/">Mediator</a>:</strong> when update rules get complex, the GoF book suggests a <code>ChangeManager</code> that sits between subjects and observers. It's a mediator, and often a <a href="../singleton/">Singleton</a>. <strong>Observer + <a href="../command/">Command</a>:</strong> events can carry command objects that observers execute.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../behavioral/">See all eleven behavioral patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Prices and names in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,Diagram,bars,seg,sleep}=DP;
+
+/* ---------- Hero: price feed with attachable observers ---------- */
+const od=new Diagram($('#od'),$('#olog'));
+od.node('feed',{x:105,y:190,w:150,h:54,label:'PriceFeed',sub:'100.00',hub:1});
+od.node('chart',{x:395,y:60,w:200,label:'PriceChart',sub:'no points yet'});
+od.node('alert',{x:395,y:190,w:200,label:'PriceAlert',sub:'fires above 103.00'});
+od.node('audit',{x:395,y:320,w:200,label:'AuditLog',sub:'0 entries'});
+const ON={chart:'PriceChart',alert:'PriceAlert',audit:'AuditLog'};
+for(const id in ON)od.edge('feed',id);
+let price=100,pts=0,entries=0;
+const subs=new Set(Object.keys(ON));
+function react(id,p){
+  if(id==='chart'){pts++;od.sub('chart',`last ${p} · ${pts} point${pts===1?'':'s'}`)}
+  if(id==='alert'){
+    if(price>103){od.sub('alert',`ALERT at ${p}`);od.log(`PriceAlert: ${p} is above 103.00.`)}
+    else od.sub('alert',`quiet at ${p}`);
+  }
+  if(id==='audit'){entries++;od.sub('audit',`${entries} entr${entries===1?'y':'ies'}`)}
+}
+$('#op').addEventListener('click',()=>{
+  od.run(async()=>{
+    price=Math.max(92,Math.round((price+Math.random()*5-2.2)*100)/100);
+    const p=price.toFixed(2),list=[...subs];
+    od.sub('feed',p);
+    od.log(`PriceFeed: price is ${p}. Notifying ${list.length} observer${list.length===1?'':'s'}.`);
+    await Promise.all(list.map(id=>od.send('feed',id,`update(${p})`).then(()=>react(id,p))));
+  });
+});
+for(const id in ON){
+  $('#oc-'+id).addEventListener('change',e=>{
+    const on=e.target.checked;
+    od.run(async()=>{
+      await od.send(id,'feed',on?'attach()':'detach()');
+      if(on)subs.add(id);else subs.delete(id);
+      od.edges['feed>'+id].classList.toggle('off',!on);
+      od.log(`${ON[id]} ${on?'attached':'detached'} itself. PriceFeed's code didn't change.`);
+    });
+  });
+}
+
+/* ---------- Polling vs notification ---------- */
+const pd=new Diagram($('#pd'),$('#plog'));
+pd.node('s',{x:100,y:150,w:140,h:54,label:'Subject',sub:'v1',hub:1});
+const OB=['o1','o2','o3'];
+OB.forEach((id,i)=>pd.node(id,{x:400,y:50+i*100,w:170,label:'Observer '+(i+1),sub:'has v1'}));
+OB.forEach(id=>pd.edge('s',id,{arrow:'both'}));
+let pmode='poll';
+const CHANGES=[3,8];
+function drawBars(poll,notif,on){
+  bars($('#pbars'),[
+    {label:'Polling: messages over 10 ticks',val:poll,on:on==='poll'},
+    {label:'Observer: messages over 10 ticks',val:notif,on:on==='notify'}
+  ],30);
+}
+drawBars(30,6,'');
+const pb=[$('#pp'),$('#pn')];
+pb[0].addEventListener('click',()=>{pmode='poll';seg(pb,pb[0])});
+pb[1].addEventListener('click',()=>{pmode='notify';seg(pb,pb[1])});
+$('#pgo').addEventListener('click',()=>{
+  const mode=pmode;
+  pd.run(async()=>{
+    let v=1,msgs=0,wasted=0;
+    pd.sub('s','v1');OB.forEach(id=>pd.sub(id,'has v1'));
+    pd.log(mode==='poll'?'Polling: every observer asks "changed?" on every tick.':'Observer: everyone waits until the subject sends update().');
+    for(let t=1;t<=10;t++){
+      const changed=CHANGES.includes(t);
+      if(changed){v++;pd.sub('s','v'+v+' (tick '+t+')')}
+      if(mode==='poll'){
+        await Promise.all(OB.map(id=>pd.send(id,'s','changed?')));
+        msgs+=3;
+        if(changed)await Promise.all(OB.map(id=>pd.send('s',id,'v'+v).then(()=>pd.sub(id,'has v'+v))));
+        else wasted+=3;
+      }else if(changed){
+        await Promise.all(OB.map(id=>pd.send('s',id,'update(v'+v+')').then(()=>pd.sub(id,'has v'+v))));
+        msgs+=3;
+      }else await sleep(250);
+    }
+    drawBars(30,6,mode);
+    pd.log(mode==='poll'
+      ?`Polling sent ${msgs} questions; ${wasted} of them got "no change".`
+      :`Observer sent ${msgs} messages, one per observer per real change.`);
+  });
+});
+}
+</script>
+</body>
+</html>

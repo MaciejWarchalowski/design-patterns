@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Structural patterns compared · GoF design patterns</title>
+<meta name="description" content="All seven Gang of Four structural patterns compared: animated mini diagrams, a live demo of four wrappers with the same shape and different intent, a side-by-side table, how to tell confusable pairs apart, and which one fits your problem.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="structural">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<header class="band alt">
+  <div class="wrap">
+    <h1>Structural patterns compared</h1>
+    <p class="lede">Seven patterns about how classes and objects are put together into bigger structures. Almost all of them put one object in front of another and forward calls to it. What tells them apart is why: to fit, to split, to nest, to add, to simplify, to share or to guard. Press play to see the shape of each one.</p>
+    <div class="ctl"><button id="mplay" type="button" class="go">Play all seven</button></div>
+    <div class="minis" id="minis"></div>
+  </div>
+</header>
+
+<section class="band" id="all-seven">
+  <div class="wrap">
+    <h2>The seven, one line each</h2>
+    <div class="tiles">
+      <a href="../adapter/"><b>Adapter</b><span>Make an incompatible interface fit the one a client expects.</span></a>
+      <a href="../bridge/"><b>Bridge</b><span>Split an abstraction from its implementation so both can vary.</span></a>
+      <a href="../composite/"><b>Composite</b><span>Treat single objects and whole trees of them the same way.</span></a>
+      <a href="../decorator/"><b>Decorator</b><span>Wrap an object to add behaviour at runtime, without subclassing.</span></a>
+      <a href="../facade/"><b>Facade</b><span>Put one simple interface in front of a complicated subsystem.</span></a>
+      <a href="../flyweight/"><b>Flyweight</b><span>Share the common state of many small objects to save memory.</span></a>
+      <a href="../proxy/"><b>Proxy</b><span>Stand in for another object to control access to it.</span></a>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="wrappers">
+  <div class="wrap">
+    <h2>Four wrappers, one shape, four different jobs</h2>
+    <div class="g2">
+      <figure>
+        <svg id="wl" class="dg" viewBox="0 0 520 400" role="img" aria-label="A client calls a wrapper, which calls the object or objects behind it. The wrapper can be an adapter, a decorator, a proxy or a facade."></svg>
+        <figcaption>Pick a wrapper, then call it a few times. Watch what the packet says on each side of the wrapper.</figcaption>
+      </figure>
+      <div>
+        <p>Adapter, Decorator, Proxy and Facade all look alike on a class diagram: the client holds a reference to a wrapper, and the wrapper holds a reference to what's behind it. The difference is what the wrapper does to the call on its way through.</p>
+        <div class="ctl">
+          <div class="seg" role="group" aria-label="Wrapper">
+            <button id="wa" type="button" aria-pressed="true">Adapter</button>
+            <button id="wd" type="button" aria-pressed="false">Decorator</button>
+            <button id="wp" type="button" aria-pressed="false">Proxy</button>
+            <button id="wf" type="button" aria-pressed="false">Facade</button>
+          </div>
+        </div>
+        <div class="ctl"><button id="wgo" type="button" class="go">Call it</button></div>
+        <dl class="roles" id="wsum"></dl>
+        <div class="bars" id="wbars"></div>
+        <ul class="log" id="wlog"><li>Call the adapter, then switch wrappers and call again.</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="side">
+  <div class="wrap">
+    <h2>All seven side by side</h2>
+    <p>The GoF book splits structural patterns into class patterns, which combine interfaces through inheritance, and object patterns, which combine objects at runtime. Only Adapter comes in both forms. The rest are object patterns, which is why most of them can be rewired while the program runs.</p>
+    <div class="tw">
+      <table class="stack wide">
+        <thead><tr><th></th><th>Adapter</th><th>Bridge</th><th>Composite</th><th>Decorator</th><th>Facade</th><th>Flyweight</th><th>Proxy</th></tr></thead>
+        <tbody>
+          <tr><th>Intent</th><td>Make an existing class fit an interface it wasn't written for</td><td>Let an abstraction and its implementation grow separately</td><td>Treat one object and a group of them alike</td><td>Add responsibilities to one object at runtime</td><td>Make a subsystem easy to use</td><td>Support huge numbers of small objects cheaply</td><td>Control access to an object</td></tr>
+          <tr><th>What it sits in front of</th><td>One adaptee (an object, or a class it inherits from)</td><td>An implementor hierarchy it delegates to</td><td>Any number of children of the same type</td><td>Exactly one component of the same type</td><td>A whole subsystem of many objects</td><td>Nothing. It is shared by many contexts.</td><td>One real subject of the same type</td></tr>
+          <tr><th>Interface the client sees</th><td>Changed: the target the client expects</td><td>The abstraction's own, separate from the implementor's</td><td>The same for a leaf and for a whole tree</td><td>The same as the wrapped object's, sometimes extended</td><td>A new, simpler one. The subsystem's stays available.</td><td>The flyweight's, with outside state passed in as arguments</td><td>Identical to the real subject's</td></tr>
+          <tr><th>What happens to a call</th><td>Forwarded, translated on the way in and out</td><td>Turned into lower-level calls on the implementor</td><td>Forwarded to every child; results are combined</td><td>Forwarded, with extra work before or after</td><td>Turned into several calls, in the right order</td><td>Handled by the shared object, using the passed-in context</td><td>Forwarded later, never, from a cache or across a network</td></tr>
+          <tr><th>When the relationship is set up</th><td>After the fact, to fit classes that already exist</td><td>Up front, at design time</td><td>At runtime, as the tree is built</td><td>At runtime, by stacking wrappers</td><td>At design time, as a layer boundary</td><td>At runtime, by a factory handing out shared instances</td><td>When the proxy is created, often by a framework</td></tr>
+          <tr><th>Recursive?</th><td>No</td><td>No</td><td>Yes: trees of any depth</td><td>Yes: chains of one-child wrappers</td><td>No</td><td>No, though flyweights are often the leaves of a composite</td><td>Rarely</td></tr>
+          <tr><th>Main risk</th><td>Layers of adapters hiding a model that doesn't fit</td><td>Indirection added before a second dimension exists</td><td>Hard to restrict which children a node may hold</td><td>Many small objects; order matters; identity checks break</td><td>Grows into a god object, or leaks the subsystem</td><td>Shared state must be immutable; context must be passed everywhere</td><td>Hidden latency and surprises, such as a lazy load failing late</td></tr>
+          <tr><th>You've used it as</th><td>Java <code>InputStreamReader</code>, <code>Arrays.asList</code></td><td>JDBC API over vendor drivers</td><td>The DOM, UI view trees, file systems</td><td><code>java.io</code> filter streams, <code>Collections.unmodifiableList</code></td><td>SLF4J, a library's top-level client object</td><td>Java's <code>Integer.valueOf</code> cache, string interning</td><td>JavaScript <code>Proxy</code>, Hibernate lazy loading, RMI stubs</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="pairs">
+  <div class="wrap">
+    <h2>How to tell them apart</h2>
+    <div class="pairs">
+      <article>
+        <h3><a href="../adapter/">Adapter</a> vs <a href="../bridge/">Bridge</a></h3>
+        <p>Both add a level of indirection and forward calls to an object with a different interface. They differ in timing and purpose. An adapter is added after the fact, to make two classes that were designed separately work together. A bridge is planned up front, so that an abstraction and its implementations can each grow without the other changing.</p>
+        <p class="tell"><b>Tell-tale sign:</b> was the other interface already there, and outside your control? Then it's an adapter. Did you design both sides together so they could vary? Then it's a bridge.</p>
+      </article>
+      <article>
+        <h3><a href="../adapter/">Adapter</a> vs <a href="../facade/">Facade</a></h3>
+        <p>Both wrap existing code. An adapter conforms to an interface that already exists, the one the client expects, and usually wraps one object. A facade invents a new, simpler interface over a whole subsystem. Nobody required that interface; the facade exists to make things easier.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is there a target interface the wrapper must implement? Then it's an adapter. If the wrapper defines its own interface, it's a facade.</p>
+      </article>
+      <article>
+        <h3><a href="../decorator/">Decorator</a> vs <a href="../proxy/">Proxy</a></h3>
+        <p>They have the same structure: a wrapper with the subject's interface, holding a reference to it. A decorator adds behaviour, the client usually builds the stack, and layers are meant to be combined. A proxy controls access: it may create the real object late, refuse a call, answer from a cache or send the call over a network. The client often doesn't know it is there.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the wrapper sometimes decide not to forward the call, or when to forward it? Then it's a proxy. If it always forwards and adds something, it's a decorator.</p>
+      </article>
+      <article>
+        <h3><a href="../decorator/">Decorator</a> vs <a href="../composite/">Composite</a></h3>
+        <p>Both use recursive composition, and both share an interface with what they hold. A decorator holds exactly one component and adds to it, which makes it a composite with a single child. A composite holds many children and exists to treat them as one. They are often combined: a decorator can wrap any node of a composite tree.</p>
+        <p class="tell"><b>Tell-tale sign:</b> one child that it embellishes, or many children whose results it combines?</p>
+      </article>
+      <article>
+        <h3><a href="../adapter/">Adapter</a> vs <a href="../decorator/">Decorator</a></h3>
+        <p>An adapter changes an object's interface and tries not to change its behaviour. A decorator keeps the interface and changes the behaviour. That is why decorators stack freely: each layer has the same type as the next. Adapters don't stack in the same way, because each one turns one type into another.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the wrapper have a different type from what it wraps? Then it's an adapter.</p>
+      </article>
+      <article>
+        <h3><a href="../flyweight/">Flyweight</a> + <a href="../composite/">Composite</a></h3>
+        <p>These two are used together rather than confused. In a document, every character could be a leaf in a composite of rows and columns. Making the leaves shared flyweights saves the memory. The price is that a shared leaf can't store its parent or its position, so the composite passes that context in on every call.</p>
+        <p class="tell"><b>Tell-tale sign:</b> tree nodes that take their position or parent as an argument instead of storing it are probably shared flyweights.</p>
+      </article>
+      <article>
+        <h3><a href="../proxy/">Proxy</a> vs <a href="../adapter/">Adapter</a></h3>
+        <p>Both forward calls to another object. A proxy offers exactly the interface of its subject, so the client can't tell them apart. An adapter offers a different interface from its adaptee. A protection proxy may support only part of the subject's operations, but it still has the subject's type.</p>
+        <p class="tell"><b>Tell-tale sign:</b> could you swap the wrapper for the real object without changing the client's code? Then it's a proxy.</p>
+      </article>
+      <article>
+        <h3><a href="../facade/">Facade</a> vs <a href="../mediator/">Mediator</a></h3>
+        <p>A facade sits outside a subsystem and simplifies it for clients; the subsystem doesn't know it exists, and calls only go inward. A mediator, a behavioral pattern, sits among peers that know it and report to it, so calls go both ways.</p>
+        <p class="tell"><b>Tell-tale sign:</b> do the objects behind it ever call the central object? If they never do, it's a facade.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="fit">
+  <div class="wrap">
+    <h2>Which one fits?</h2>
+    <ol class="steps">
+      <li><span>You need to use an existing class, but its interface doesn't match the one your code expects.</span><a href="../adapter/">Adapter</a></li>
+      <li><span>Two independent dimensions, such as kinds of shape and rendering back-ends, would multiply your subclasses.</span><a href="../bridge/">Bridge</a></li>
+      <li><span>You have part–whole trees, and clients should treat a single item and a group the same way.</span><a href="../composite/">Composite</a></li>
+      <li><span>You want to add optional features to individual objects at runtime, in any combination.</span><a href="../decorator/">Decorator</a></li>
+      <li><span>A subsystem is hard to use, and most clients need only a few common tasks from it.</span><a href="../facade/">Facade</a></li>
+      <li><span>You have so many similar small objects that memory is the problem.</span><a href="../flyweight/">Flyweight</a></li>
+      <li><span>You want to delay, guard, cache or remote an object without changing the code that uses it.</span><a href="../proxy/">Proxy</a></li>
+    </ol>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <p>Pattern intents and comparisons are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data. See also the <a href="../creational/">creational</a> and <a href="../behavioral/">behavioral</a> comparisons.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars,seg,sleep}=DP;
+
+/* ---------- Mini diagrams, one per pattern ---------- */
+const box=(d,id,x,y,label,o={})=>d.node(id,{x,y,w:o.w||96,h:o.h||30,label,hub:o.hub,cls:o.cls});
+const MINIS=[
+  ['adapter','Adapter','The call is translated on its way through.',d=>{
+    box(d,'c',130,24,'Client',{w:100});box(d,'a',130,85,'Adapter',{w:100,hub:1});box(d,'t',130,146,'Adaptee',{w:100});
+    d.edge('c','a');d.edge('a','t');
+  },async d=>{await d.send('c','a','request()');await d.send('a','t','specificRequest()')}],
+  ['bridge','Bridge','Two hierarchies joined by one reference.',d=>{
+    box(d,'ab',62,30,'Abstraction',{w:104,hub:1});box(d,'rf',62,140,'Refined',{w:104});
+    box(d,'im',198,30,'Implementor',{w:104});box(d,'ia',166,140,'TV',{w:60});box(d,'ib',230,140,'Radio',{w:56});
+    d.edge('rf','ab',{dash:true});d.edge('ab','im');d.edge('ia','im',{dash:true});d.edge('ib','im',{dash:true});
+  },async d=>{d.flash('rf');await d.send('ab','im','imp');await d.send('im','ia');await d.send('ab','im','imp');await d.send('im','ib')}],
+  ['composite','Composite','One call fans down the tree; results come back up.',d=>{
+    box(d,'r',130,24,'Group',{w:86,hub:1});box(d,'g',70,85,'Group',{w:80});box(d,'l1',195,85,'Leaf',{w:76});
+    box(d,'l2',35,146,'Leaf',{w:60});box(d,'l3',110,146,'Leaf',{w:60});
+    d.edge('r','g');d.edge('r','l1');d.edge('g','l2');d.edge('g','l3');
+  },async d=>{
+    await Promise.all([d.send('r','g'),d.send('r','l1')]);
+    await Promise.all([d.send('g','l2'),d.send('g','l3')]);
+    await Promise.all([d.send('l2','g'),d.send('l3','g')]);
+    await Promise.all([d.send('g','r'),d.send('l1','r')]);
+  }],
+  ['decorator','Decorator','Layers with the same interface, each adding one thing.',d=>{
+    box(d,'c',55,28,'Client',{w:90});box(d,'lg',195,28,'Logging',{w:100});box(d,'z',195,85,'Compress',{w:100});box(d,'f',195,142,'File',{w:100,hub:1});
+    d.edge('c','lg');d.edge('lg','z');d.edge('z','f');
+  },async d=>{
+    await d.send('c','lg','write');await d.send('lg','z','write');await d.send('z','f','write');
+    await d.send('f','z');await d.send('z','lg');await d.send('lg','c');
+  }],
+  ['facade','Facade','One call in, several calls behind it.',d=>{
+    box(d,'c',130,22,'Client',{w:90});box(d,'f',130,82,'Facade',{w:100,hub:1});
+    box(d,'s1',45,146,'Parser',{w:76});box(d,'s2',130,146,'Codec',{w:76});box(d,'s3',215,146,'Writer',{w:76});
+    d.edge('c','f');for(const s of ['s1','s2','s3'])d.edge('f',s);
+  },async d=>{await d.send('c','f','convert()');for(const s of ['s1','s2','s3'])await d.send('f',s)}],
+  ['flyweight','Flyweight','Many contexts point to a few shared objects.',d=>{
+    for(let i=0;i<5;i++)box(d,'t'+i,30+i*50,28,'tree',{w:44});
+    box(d,'oak',80,146,'Oak',{w:84,hub:1});box(d,'pine',180,146,'Pine',{w:84,hub:1});
+    ['oak','pine','oak','oak','pine'].forEach((f,i)=>d.edge('t'+i,f));
+  },async d=>{await Promise.all(['oak','pine','oak','oak','pine'].map((f,i)=>d.send('t'+i,f)))}],
+  ['proxy','Proxy','A stand-in decides if and when the real call happens.',d=>{
+    box(d,'c',55,40,'Client',{w:90});box(d,'p',205,40,'Proxy',{w:90,hub:1});box(d,'r',205,140,'RealSubject',{w:110,cls:'ghost'});
+    d.edge('c','p');d.edge('p','r');
+  },async d=>{
+    d.cls('r','ghost',true);
+    await d.send('c','p','get');d.cls('r','ghost',false);
+    await d.send('p','r','get');await d.send('r','p');await d.send('p','c');
+    await sleep(400);await d.send('c','p','get');await d.send('p','c','cached');
+  }]
+];
+const host=$('#minis');
+const players=MINIS.map(([slug,name,cap,draw,play])=>{
+  const f=document.createElement('figure');
+  const svg=mk('svg',{id:'m-'+slug,class:'dg',viewBox:'0 0 260 170',role:'img','aria-label':name+': '+cap});
+  const fc=document.createElement('figcaption');
+  const a=document.createElement('a');a.href='../'+slug+'/';
+  const b=document.createElement('b');b.textContent=name;a.appendChild(b);
+  fc.append(a,cap);f.append(svg,fc);host.appendChild(f);
+  const d=new Diagram(svg);draw(d);
+  return()=>d.run(()=>play(d));
+});
+$('#mplay').addEventListener('click',()=>players.forEach(p=>p()));
+
+/* ---------- Four wrappers, one shape ---------- */
+const wl=new Diagram($('#wl'),$('#wlog'));
+const W={
+  adapter:{name:'Adapter',sub:'translates',behind:[['t0','Adaptee','legacy API']],
+    sees:'The interface it expects: request()',gets:'Its own, different call: specificRequest()',why:'Make two existing interfaces fit'},
+  decorator:{name:'Decorator',sub:'adds compression',behind:[['t0','FileStream','same interface']],
+    sees:'The same interface as the stream: write()',gets:'The same call, with compressed data',why:'Add behaviour without subclassing'},
+  proxy:{name:'Proxy',sub:'cache empty',behind:[['t0','RealImage','not created']],
+    sees:'Exactly the real object\u2019s interface: get()',gets:'The call only when the proxy decides',why:'Control access: lazy, cached, guarded or remote'},
+  facade:{name:'Facade',sub:'one simple call',behind:[['t0','Parser',''],['t1','Codec',''],['t2','Writer','']],
+    sees:'A new, simpler interface: convert()',gets:'Several lower-level calls, in order',why:'Make a subsystem easy to use'}
+};
+let wGen=0;   // bumped on every switch, so calls queued for the old wrapper are dropped
+let wMode='adapter',made=0,reached=0,pReal=false,pCache=false;
+function drawW(){
+  const m=W[wMode];
+  wl.clear();
+  const c=wl.node('cl',{x:260,y:45,w:140,label:'Client'});
+  c.setAttribute('tabindex','0');c.setAttribute('role','button');c.setAttribute('aria-label','Call the '+m.name.toLowerCase()+' from the client');c.dataset.call='1';
+  wl.node('w',{x:260,y:190,w:190,label:m.name,sub:m.sub,hub:1});
+  wl.edge('cl','w');
+  if(m.behind.length===1){
+    const [id,l,s]=m.behind[0];
+    wl.node(id,{x:260,y:340,w:190,label:l,sub:s,cls:wMode==='proxy'?'ghost':''});
+    wl.edge('w',id);
+  }else{
+    m.behind.forEach(([id,l],i)=>{wl.node(id,{x:90+i*170,y:340,w:130,label:l});wl.edge('w',id)});
+    wl.edge('t0','t1',{arrow:'none',dash:true});wl.edge('t1','t2',{arrow:'none',dash:true});
+  }
+  const dl=$('#wsum');dl.replaceChildren();
+  for(const [k,v] of [['Client sees',m.sees],['Behind it gets',m.gets],['Purpose',m.why]]){
+    const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;dl.append(dt,dd);
+  }
+  drawBars();
+}
+function drawBars(){
+  bars($('#wbars'),[
+    {label:'Calls the client made',val:made,on:false},
+    {label:'Calls that reached the objects behind',val:reached,on:true}
+  ],Math.max(6,made,reached));
+}
+function setMode(k,btn){
+  wMode=k;wGen++;made=0;reached=0;pReal=false;pCache=false;
+  seg(wbtn,btn);drawW();
+  wl.log(`Switched to ${W[k].name}. Same shape: a client, a wrapper and what's behind it.`);
+}
+function call(){
+  const gen=wGen;
+  wl.run(async()=>{
+    if(gen!==wGen)return;
+    const say=t=>{if(gen===wGen)wl.log(t)};
+    const hit=()=>{if(gen===wGen){reached++;drawBars()}};
+    made++;drawBars();
+    if(wMode==='adapter'){
+      await wl.send('cl','w','request()');
+      await wl.send('w','t0','specificRequest()');hit();
+      await wl.send('t0','w','XML');
+      await wl.send('w','cl','JSON');
+      say('The adapter renamed the call and converted the XML answer into JSON. The interface changed in flight; the behaviour did not.');
+    }else if(wMode==='decorator'){
+      await wl.send('cl','w','write(data)');
+      await wl.send('w','t0','write(zip(data))');hit();
+      await wl.send('t0','w','ok');
+      await wl.send('w','cl','ok');
+      say('The decorator passed the same call on, after compressing the data. Same interface on both sides, plus one extra behaviour.');
+    }else if(wMode==='proxy'){
+      await wl.send('cl','w','get()');
+      if(pCache){
+        await wl.send('w','cl','image (cached)');
+        say('The proxy answered from its cache. The real object never saw this call, and the client cannot tell.');
+      }else{
+        if(!pReal){pReal=true;wl.cls('t0','ghost',false);wl.sub('t0','created now');}
+        await wl.send('w','t0','get()');hit();
+        await wl.send('t0','w','image');
+        pCache=true;wl.sub('w','cache: 1 item');
+        await wl.send('w','cl','image');
+        say('First call: the proxy created the real object only now, forwarded the call and kept the answer.');
+      }
+    }else{
+      await wl.send('cl','w','convert()');
+      for(const [id,l] of [['t0','parse()'],['t1','decode()'],['t2','write()']]){await wl.send('w',id,l);hit()}
+      await wl.send('w','cl','done');
+      say('One simple call became three calls in the right order. The subsystem classes don\u2019t know the facade exists.');
+    }
+  });
+}
+const wbtn=[$('#wa'),$('#wd'),$('#wp'),$('#wf')];
+['adapter','decorator','proxy','facade'].forEach((k,i)=>wbtn[i].addEventListener('click',()=>setMode(k,wbtn[i])));
+$('#wgo').addEventListener('click',call);
+const wsvg=$('#wl');
+wsvg.addEventListener('click',e=>{if(e.target.closest('[data-call]'))call()});
+wsvg.addEventListener('keydown',e=>{if(e.target.closest('[data-call]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();call()}});
+drawW();
+}
+</script>
+</body>
+</html>

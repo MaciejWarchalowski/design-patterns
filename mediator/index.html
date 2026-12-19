@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mediator pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Mediator pattern: live diagrams, a working login dialog built on a mediator, code in TypeScript, Java and Python, and how it differs from Observer, Facade and Chain of Responsibility.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="mediator">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: the pattern's mechanism, working, beside its name and intent -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 400" role="img" aria-label="Components connected either directly to each other or through a single mediator in the centre"></svg>
+      <figcaption>Click any component to send a message. Switch the wiring to see what changes.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../behavioral/">Behavioral pattern</a></p>
+      <h1>Mediator</h1>
+      <p class="lede">Move the rules for how a group of objects interact into one object. The objects stop referring to each other, so you can change the rules without touching them.</p>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Wiring">
+          <button id="hm1" type="button" aria-pressed="false">Direct wiring</button>
+          <button id="hm2" type="button" aria-pressed="true">Through a mediator</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <label for="hn">Components: <span id="hnv">6</span></label>
+        <input id="hn" type="range" min="3" max="8" value="6">
+      </div>
+      <div class="bars" id="hbars"></div>
+      <p id="hdep" class="small"></p>
+      <ul class="log" id="hlog"><li>Click a component in the diagram.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS: problem, fix, roles, plus a realistic demo -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>Peers stop calling each other and talk to one coordinator</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>When every component calls the others directly, N components need up to N(N−1)/2 links. You can't reuse a component on its own, and the rules that say "when X changes, Y must react" are spread across every class.</p>
+        <h3>The fix</h3>
+        <p>Each component, called a <em>colleague</em>, reports events to the mediator with something like <code>notify(this, "changed")</code>. The mediator holds the rules and calls whichever colleagues should react. N components now need N links, and the rules sit in one place.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Mediator</dt><dd>The interface colleagues report to, e.g. <code>notify(sender, event)</code>.</dd>
+          <dt>ConcreteMediator</dt><dd>Knows every colleague and holds the interaction rules.</dd>
+          <dt>Colleague</dt><dd>Keeps a reference to the mediator and reports to it instead of calling other colleagues.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>A set of objects talk to each other in well-defined but complex ways, and the wiring is hard to follow.</li>
+          <li>You can't reuse an object because it refers to too many others.</li>
+          <li>You want to change how the group behaves without subclassing every member.</li>
+        </ul>
+        <p class="mute">The GoF book's own example is a font dialog: a list box, an entry field and buttons that coordinate through a <code>FontDialogDirector</code> instead of through each other.</p>
+      </div>
+      <figure>
+        <svg id="md" class="dg" viewBox="0 0 520 380" role="img" aria-label="Login dialog: username, password, register checkbox, email field and submit button all talk only to the AuthDialog mediator"></svg>
+        <form id="af" class="demo" autocomplete="off" novalidate>
+          <label>Username<input id="au" type="text"></label>
+          <label>Password<input id="ap" type="password"></label>
+          <label class="chk"><input id="ar" type="checkbox"> Register a new account</label>
+          <label id="ael" hidden>Email<input id="ae" type="email"></label>
+          <button id="as" class="go" disabled>Log in</button>
+        </form>
+        <figcaption>Try it: this form is driven by a real mediator. Every change goes to <code>AuthDialog</code> first, and it decides what else changes.</figcaption>
+        <ul class="log" id="mlog"><li>Type in the form to see the messages.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Mediator examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="mc1">Dialog · TypeScript</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="mc2">Chat room · Java</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="mc3">Air traffic · Python</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="mc1"><code><span class="c">// Mediator interface</span>
+interface Mediator { notify(sender: Component, event: string): void; }
+
+<span class="c">// Colleagues: they know only the mediator</span>
+abstract class Component {
+  constructor(protected mediator: Mediator) {}
+  protected changed(event: string) { this.mediator.notify(this, event); }
+}
+class TextBox extends Component {
+  value = ""; visible = true;
+  setText(v: string) { this.value = v; this.changed("input"); }
+}
+class Checkbox extends Component {
+  checked = false;
+  toggle() { this.checked = !this.checked; this.changed("toggle"); }
+}
+class Button extends Component {
+  enabled = false; label = "Log in";
+  click() { if (this.enabled) this.changed("click"); }
+}
+
+<span class="c">// Concrete mediator: every interaction rule lives here</span>
+class AuthDialog implements Mediator {
+  username = new TextBox(this);  password = new TextBox(this);
+  email    = new TextBox(this);  register = new Checkbox(this);
+  submit   = new Button(this);
+
+  constructor() { this.email.visible = false; }
+
+  notify(sender: Component, event: string) {
+    if (sender === this.register) {
+      this.email.visible = this.register.checked;
+      this.submit.label  = this.register.checked ? "Register" : "Log in";
+    }
+    if (event === "input" || event === "toggle") {
+      this.submit.enabled =
+        !!this.username.value &amp;&amp; !!this.password.value &amp;&amp;
+        (!this.register.checked || !!this.email.value);
+    }
+    if (sender === this.submit &amp;&amp; event === "click") {
+      console.log(`${this.submit.label}: ${this.username.value}`);
+    }
+  }
+}</code></pre>
+<pre id="mc2" hidden><code>interface ChatMediator {
+    void send(String msg, User from);
+    void join(User u);
+}
+
+class ChatRoom implements ChatMediator {
+    private final List&lt;User&gt; users = new ArrayList&lt;&gt;();
+    public void join(User u) { users.add(u); }
+    public void send(String msg, User from) {
+        for (User u : users)
+            if (u != from) u.receive(msg, from.name);  <span class="c">// routing rule lives here</span>
+    }
+}
+
+class User {
+    final String name;
+    private final ChatMediator room;
+    User(String name, ChatMediator room) {
+        this.name = name; this.room = room; room.join(this);
+    }
+    void send(String msg)                 { room.send(msg, this); }
+    void receive(String msg, String from) {
+        System.out.println(name + " ← " + from + ": " + msg);
+    }
+}
+
+<span class="c">// Usage</span>
+ChatRoom room = new ChatRoom();
+User alice = new User("Alice", room);
+User bob   = new User("Bob", room);
+alice.send("Hi Bob!");   <span class="c">// Bob ← Alice: Hi Bob!</span>
+
+<span class="c">// Private messages, muting or moderation change ChatRoom only.</span></code></pre>
+<pre id="mc3" hidden><code>class Tower:                          <span class="c"># mediator</span>
+    def __init__(self):
+        self.runway_free = True
+        self.queue = []
+
+    def request_landing(self, plane):
+        if self.runway_free:
+            self.runway_free = False
+            plane.land()
+        else:
+            self.queue.append(plane)
+            plane.hold()
+
+    def runway_cleared(self):
+        self.runway_free = True
+        if self.queue:
+            self.request_landing(self.queue.pop(0))
+
+class Plane:                          <span class="c"># colleague</span>
+    def __init__(self, id, tower): self.id, self.tower = id, tower
+    def approach(self): self.tower.request_landing(self)
+    def land(self):     print(f"{self.id} landing")
+    def hold(self):     print(f"{self.id} holding")
+    def vacate(self):
+        print(f"{self.id} off runway")
+        self.tower.runway_cleared()
+
+t = Tower()
+a, b = Plane("LO281", t), Plane("BA850", t)
+a.approach()   <span class="c"># LO281 landing</span>
+b.approach()   <span class="c"># BA850 holding</span>
+a.vacate()     <span class="c"># LO281 off runway, then BA850 landing</span></code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>MediatR (.NET):</strong> <code>mediator.Send(new CreateOrder(...))</code>. Controllers don't know which handler runs.</li>
+          <li><strong>Form and dialog controllers</strong> that coordinate their child widgets.</li>
+          <li><strong>Chat servers and air traffic control:</strong> participants talk to the hub, never to each other.</li>
+          <li><strong>Central stores such as Redux:</strong> components dispatch actions instead of changing each other. This is mediator-like, though often grouped with Observer.</li>
+          <li><strong>Message brokers and orchestrators</strong> play the same role between services at the architecture level.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>N links instead of N(N−1)/2.</li>
+              <li>Colleagues are easy to reuse and test alone.</li>
+              <li>The interaction rules sit in one place.</li>
+              <li>You change behaviour by changing or swapping the mediator.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>A god object.</strong> The complexity can all move into one huge mediator.</li>
+              <li>It's harder to answer "who reacts when X happens?" without reading the mediator.</li>
+              <li>The mediator often can't be reused, because it's tied to one set of colleagues.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Mediator vs <a href="../observer/">Observer</a></h3>
+        <p>Both remove direct links between objects. Observer is one-way: the subject broadcasts and doesn't care who listens. A mediator is two-way and <em>decides</em> who reacts to what. Mediators are often built on Observer: colleagues publish events, and the mediator subscribes to them.</p>
+        <p class="tell"><b>Tell-tale sign:</b> if the central object contains rules like "when X changes, tell Y and Z", it's a mediator. If it just loops over a list of listeners, it's a subject.</p>
+      </article>
+      <article>
+        <h3>Mediator vs <a href="../facade/">Facade</a></h3>
+        <p>Both put one object in front of many. A facade simplifies things for <em>outside</em> clients: the subsystem doesn't know it exists, and calls only go inward. A mediator coordinates <em>insiders</em>: colleagues know it and talk through it, in both directions.</p>
+        <p class="tell"><b>Tell-tale sign:</b> do the "many" ever call the central object? If yes, it's a mediator. If they never do, it's a facade.</p>
+      </article>
+      <article>
+        <h3>Mediator vs <a href="../chain-of-responsibility/">Chain of Responsibility</a></h3>
+        <p>A mediator routes a message directly to the recipients its central rules choose. A chain has no central decision-maker: each handler decides for itself whether to take the request or pass it on.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is the routing decision made in one place, or step by step by the receivers themselves?</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Mediator + <a href="../observer/">Observer</a>:</strong> colleagues act as subjects and the mediator observes them. <strong>Mediator + <a href="../command/">Command</a>:</strong> colleagues send command objects that the mediator dispatches, as MediatR does. <strong><a href="../facade/">Facade</a> + Mediator:</strong> a facade can hide a subsystem whose parts coordinate through a mediator.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../behavioral/">See all eleven behavioral patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,Diagram,bars,seg}=DP;
+
+/* ---------- Hero: direct wiring vs mediator ---------- */
+const NAMES=['Button','TextBox','ListBox','Checkbox','Slider','Menu','Label','Toolbar'];
+const hero=new Diagram($('#hd'),$('#hlog'));
+let hN=6,hMode='star';
+function drawHero(){
+  hero.clear();
+  const cx=260,cy=200;
+  for(let i=0;i<hN;i++){
+    const a=-Math.PI/2+i*2*Math.PI/hN;
+    const g=hero.node('c'+i,{x:cx+188*Math.cos(a),y:cy+163*Math.sin(a),w:96,h:34,label:NAMES[i]});
+    g.setAttribute('tabindex','0');g.setAttribute('role','button');
+    g.setAttribute('aria-label','Send a message from '+NAMES[i]);g.dataset.i=i;
+  }
+  if(hMode==='star'){
+    hero.node('m',{x:cx,y:cy,w:120,h:42,label:'Mediator',hub:1});
+    for(let i=0;i<hN;i++)hero.edge('c'+i,'m',{arrow:'none'});
+  }else{
+    for(let i=0;i<hN;i++)for(let j=i+1;j<hN;j++)hero.edge('c'+i,'c'+j,{arrow:'none'});
+  }
+  bars($('#hbars'),[
+    {label:'Direct wiring: links to maintain',val:hN*(hN-1)/2,on:hMode==='mesh'},
+    {label:'Through a mediator: links to maintain',val:hN,on:hMode==='star'}
+  ],28);
+  $('#hdep').textContent=hMode==='mesh'
+    ?`Each component imports the ${hN-1} others, so none can be reused on its own.`
+    :'Each component knows only the mediator. The rules for who reacts live in one place.';
+  $('#hnv').textContent=hN;
+}
+function fire(i){
+  const me='c'+i,others=[...Array(hN).keys()].filter(j=>j!==i);
+  hero.run(async()=>{
+    if(hMode==='mesh'){
+      hero.log(`${NAMES[i]} called ${others.length} components directly. It has to know every one of them.`);
+      await Promise.all(others.map(j=>hero.send(me,'c'+j,'')));
+    }else{
+      const pick=[1,2].map(k=>(i+k)%hN);
+      await hero.send(me,'m','notify');
+      hero.log(`${NAMES[i]} told only the mediator, which chose ${pick.map(j=>NAMES[j]).join(' and ')} to react.`);
+      await Promise.all(pick.map(j=>hero.send('m','c'+j,'update')));
+    }
+  });
+}
+const hsvg=$('#hd');
+hsvg.addEventListener('click',e=>{const g=e.target.closest('[data-i]');if(g)fire(+g.dataset.i)});
+hsvg.addEventListener('keydown',e=>{const g=e.target.closest('[data-i]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();fire(+g.dataset.i)}});
+const hb=[$('#hm1'),$('#hm2')];
+hb[0].addEventListener('click',()=>{hMode='mesh';seg(hb,hb[0]);drawHero()});
+hb[1].addEventListener('click',()=>{hMode='star';seg(hb,hb[1]);drawHero()});
+$('#hn').addEventListener('input',e=>{hN=+e.target.value;drawHero()});
+drawHero();
+
+/* ---------- Login dialog driven by a real mediator ---------- */
+const md=new Diagram($('#md'),$('#mlog'));
+md.node('hub',{x:260,y:195,w:140,h:44,label:'AuthDialog',hub:1});
+md.node('user',{x:105,y:50,w:150,label:'Username',sub:'empty'});
+md.node('pw',{x:415,y:50,w:150,label:'Password',sub:'empty'});
+md.node('reg',{x:78,y:195,w:130,label:'Register',sub:'off'});
+md.node('email',{x:442,y:195,w:130,label:'Email',sub:'hidden'});
+md.node('submit',{x:260,y:335,w:170,label:'Submit',sub:'disabled'});
+for(const id of ['user','pw','reg','email','submit'])md.edge(id,'hub',{arrow:'both'});
+const NM={user:'Username',pw:'Password',reg:'Register',email:'Email',submit:'Submit'};
+const ui={user:$('#au'),pw:$('#ap'),reg:$('#ar'),ewrap:$('#ael'),email:$('#ae'),submit:$('#as')};
+
+// The mediator: colleagues call notify(); it applies the rules and reports what it changed.
+const dialog={
+  notify(sender,event){
+    const acts=[];
+    if(sender==='reg'){
+      const show=ui.reg.checked;
+      if(ui.ewrap.hidden===show){ui.ewrap.hidden=!show;acts.push(['email',show?'show()':'hide()'])}
+      const lb=show?'Register':'Log in';
+      if(ui.submit.textContent!==lb){ui.submit.textContent=lb;acts.push(['submit','setLabel()'])}
+    }
+    if(event==='input'||event==='toggle'){
+      const ok=!!ui.user.value&&!!ui.pw.value&&(!ui.reg.checked||!!ui.email.value);
+      if(ui.submit.disabled===ok){ui.submit.disabled=!ok;acts.push(['submit',ok?'enable()':'disable()'])}
+    }
+    return acts;
+  }
+};
+function syncMd(){
+  md.sub('user',ui.user.value?'filled':'empty');
+  md.sub('pw',ui.pw.value?'filled':'empty');
+  md.sub('reg',ui.reg.checked?'on':'off');
+  md.sub('email',ui.ewrap.hidden?'hidden':(ui.email.value?'filled':'shown, empty'));
+  md.sub('submit',(ui.submit.disabled?'disabled':'enabled')+' · '+ui.submit.textContent);
+}
+async function playActs(acts,who){
+  if(!acts.length){md.log(`AuthDialog: ${who} changed, and nothing else needs to.`);syncMd();return}
+  for(const [t,l] of acts){await md.send('hub',t,l);md.log(`AuthDialog told ${NM[t]} to ${l}`)}
+  syncMd();
+}
+const pend={},ptm={};
+for(const k of ['user','pw','email']){
+  ui[k].addEventListener('input',()=>{
+    const acts=dialog.notify(k,'input');
+    pend[k]=pend[k]||new Map();
+    for(const [t,l] of acts)pend[k].set(t,l);
+    clearTimeout(ptm[k]);
+    ptm[k]=setTimeout(()=>{
+      const m=pend[k];pend[k]=null;
+      md.run(async()=>{await md.send(k,'hub','input');await playActs([...m],NM[k])});
+    },350);
+  });
+}
+ui.reg.addEventListener('change',()=>{
+  const acts=dialog.notify('reg','toggle');
+  md.run(async()=>{await md.send('reg','hub','toggle');await playActs(acts,'Register')});
+});
+$('#af').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(ui.submit.disabled)return;
+  const who=ui.user.value.slice(0,24),mode=ui.submit.textContent;
+  for(const k of ['user','pw','email'])ui[k].value='';
+  ui.reg.checked=false;ui.ewrap.hidden=true;ui.submit.textContent='Log in';ui.submit.disabled=true;
+  md.run(async()=>{
+    await md.send('submit','hub','click');
+    md.log(`AuthDialog: ${mode==='Register'?'registering':'logging in'} “${who}”, then resetting every field.`);
+    await Promise.all(['user','pw','reg','email'].map(i=>md.send('hub',i,'clear()')));
+    await md.send('hub','submit','disable()');
+    syncMd();
+  });
+});
+}
+</script>
+</body>
+</html>

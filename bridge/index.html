@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bridge pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Bridge pattern: remotes and devices that vary independently, the class count with and without a bridge, the GoF window example, TypeScript code, and how it differs from Adapter, Strategy and State.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="bridge">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: two hierarchies joined by one reference, vs one class per combination -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 400" role="img" aria-label="Remote controls and devices, either as one class per combination or as two separate hierarchies joined through a Device interface"></svg>
+      <figcaption>Bridge view: click a device to plug it in, then click a remote to send it a command. Subclassing view: every box is a class someone has to write.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../structural/">Structural pattern</a></p>
+      <h1>Bridge</h1>
+      <p class="lede">Split a class that varies in two ways into two hierarchies: what it does and how it's done. The first holds a reference to the second, so you can add to either side, or swap the implementation at runtime, without touching the other.</p>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Design">
+          <button id="hm1" type="button" aria-pressed="false">Subclassing</button>
+          <button id="hm2" type="button" aria-pressed="true">Bridge</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <label for="hr">Remote kinds: <span id="hrv">2</span></label>
+        <input id="hr" type="range" min="1" max="4" value="2">
+      </div>
+      <div class="ctl">
+        <label for="hn">Devices: <span id="hnv">3</span></label>
+        <input id="hn" type="range" min="1" max="5" value="3">
+      </div>
+      <div class="bars" id="hbars"></div>
+      <p id="hdep" class="small"></p>
+      <ul class="log" id="hlog"><li>Click a remote in the diagram.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>Two hierarchies joined by one reference, so each side grows on its own</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>A concept varies in two independent ways: remotes come in basic and advanced kinds, and each must drive a TV, a radio or a speaker. If you model both with inheritance you need a class for every combination, so m kinds times n devices. Each new device adds m classes, the same device code is copied into each of them, and the implementation is fixed at compile time.</p>
+        <h3>The fix</h3>
+        <p>Move the "how" into its own interface, the <em>implementor</em>, which offers a few primitive operations such as <code>getVolume()</code> and <code>setVolume()</code>. The "what", the <em>abstraction</em>, keeps a reference to an implementor (that reference is the bridge) and builds its higher-level operations, like <code>mute()</code>, out of those primitives. Now each side has its own subclasses: m + n classes, and any abstraction works with any implementation.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Abstraction</dt><dd>The interface clients use. Holds a reference to an implementor, e.g. <code>Remote</code>.</dd>
+          <dt>RefinedAbstraction</dt><dd>Extends the abstraction with more features, e.g. <code>AdvancedRemote</code>.</dd>
+          <dt>Implementor</dt><dd>The primitive operations every implementation provides, e.g. <code>Device</code>. It need not mirror the abstraction's interface.</dd>
+          <dt>ConcreteImplementor</dt><dd>One platform or back end, e.g. <code>Tv</code> or <code>Radio</code>.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>Both the abstraction and its implementation should be extendable by subclassing, independently.</li>
+          <li>You want to choose or switch the implementation at runtime instead of binding it at compile time.</li>
+          <li>A class hierarchy is multiplying because two dimensions are mixed together in it.</li>
+          <li>Changes to the implementation, such as a new platform, shouldn't force clients to be recompiled.</li>
+        </ul>
+        <p class="mute">The GoF book's own example is a portable window system: a <code>Window</code> hierarchy (icon windows, transient windows) and a separate <code>WindowImp</code> hierarchy, with one subclass per windowing platform, such as X Window and Presentation Manager. The diagram beside this text is a sketch of it.</p>
+      </div>
+      <figure>
+        <svg id="wd" class="dg" viewBox="0 0 520 390" role="img" aria-label="The window example: IconWindow and TransientWindow extend Window, which holds a WindowImp that is either XWindowImp or PMWindowImp"></svg>
+        <div class="ctl">
+          <div class="seg" role="group" aria-label="Platform">
+            <button id="wp1" type="button" aria-pressed="true">X Window</button>
+            <button id="wp2" type="button" aria-pressed="false">Presentation Manager</button>
+          </div>
+        </div>
+        <div class="ctl">
+          <button id="wi" type="button" class="go">Draw icon window</button>
+          <button id="wt" type="button">Draw close box</button>
+        </div>
+        <figcaption>Click a window to draw it. Its high-level operation turns into a device primitive on <code>WindowImp</code>, and the current platform does the real work. Switch platforms and the window classes don't change.</figcaption>
+        <ul class="log" id="wlog"><li>Click IconWindow or TransientWindow.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Bridge examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="bc1">Remotes · TypeScript</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="bc1"><code><span class="c">// Implementor: the primitives every device offers</span>
+interface Device {
+  isOn(): boolean;
+  power(on: boolean): void;
+  getVolume(): number;
+  setVolume(v: number): void;
+}
+
+<span class="c">// Concrete implementors: one per device, no remote logic in them</span>
+class Tv implements Device {
+  private on = false; private volume = 20;
+  isOn() { return this.on; }
+  power(on: boolean) { this.on = on; }
+  getVolume() { return this.volume; }
+  setVolume(v: number) { this.volume = Math.max(0, Math.min(100, v)); }
+}
+class Radio implements Device {
+  private on = false; private volume = 10;
+  isOn() { return this.on; }
+  power(on: boolean) { this.on = on; }
+  getVolume() { return this.volume; }
+  setVolume(v: number) { this.volume = Math.max(0, Math.min(30, v)); }
+}
+
+<span class="c">// Abstraction: holds the bridge and builds on the primitives</span>
+class Remote {
+  constructor(protected device: Device) {}
+  togglePower() { this.device.power(!this.device.isOn()); }
+  volumeUp()    { this.device.setVolume(this.device.getVolume() + 10); }
+  volumeDown()  { this.device.setVolume(this.device.getVolume() - 10); }
+}
+
+<span class="c">// Refined abstraction: a new feature, with no device code touched</span>
+class AdvancedRemote extends Remote {
+  private saved = 0;
+  mute()   { this.saved = this.device.getVolume(); this.device.setVolume(0); }
+  unmute() { this.device.setVolume(this.saved); }
+}
+
+<span class="c">// Any remote with any device: 2 + 2 classes, not 2 × 2</span>
+const living = new AdvancedRemote(new Tv());
+const kitchen = new Remote(new Radio());
+living.togglePower();
+living.mute();
+kitchen.volumeUp();</code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>JDBC:</strong> application code is written against <code>java.sql</code> interfaces such as <code>Connection</code> and <code>Statement</code>, and each database's driver supplies the implementation. It's the usual textbook example of a bridge.</li>
+          <li><strong>Java AWT peers:</strong> each AWT component delegates its native work to a platform-specific peer object, the same split as the GoF window example.</li>
+          <li><strong><code>java.util.logging</code>:</strong> a <code>Logger</code> (what to log) sends records to <code>Handler</code>s (where they go: console, file, socket), and the two vary independently.</li>
+          <li><strong>Cross-platform toolkits and graphics libraries</strong> that keep one drawing API above several rendering back ends.</li>
+          <li><strong>Notification services</strong> where message types (alert, digest, reminder) are separate from delivery channels (email, SMS, push).</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>m + n classes instead of m × n.</li>
+              <li>Each side can be extended without touching the other.</li>
+              <li>The implementation can be picked, or swapped, at runtime.</li>
+              <li>Platform-specific code is kept away from clients.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>Choosing the primitives is the hard part.</strong> The implementor interface must suit every implementation without shrinking to the lowest common denominator.</li>
+              <li>You must see both dimensions early; retrofitting a bridge is a large refactor.</li>
+              <li>With one implementation and no plans for more, it's only indirection.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Bridge vs <a href="../adapter/">Adapter</a></h3>
+        <p>Both put an indirection between a client-facing interface and the code that does the work. A bridge is designed in at the start, so that two hierarchies can evolve separately. An adapter is added later, to make an existing class fit an interface it was never designed for.</p>
+        <p class="tell"><b>Tell-tale sign:</b> did one team design both sides of the split on purpose? Then it's a bridge. Was a foreign class squeezed into an interface that already existed? Then it's an adapter.</p>
+      </article>
+      <article>
+        <h3>Bridge vs <a href="../strategy/">Strategy</a></h3>
+        <p>The class diagrams look alike: an object holds a reference to an interface with interchangeable implementations. A strategy is one algorithm that a client picks and swaps. A bridge separates a whole abstraction, with its own subclasses, from a whole implementation hierarchy, which usually offers low-level primitives rather than a complete algorithm.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the class holding the reference have its own growing family of subclasses? If yes, it's a bridge. If it's one class with a pluggable algorithm, it's a strategy.</p>
+      </article>
+      <article>
+        <h3>Bridge vs <a href="../state/">State</a></h3>
+        <p>Both delegate to a held object. In State the held object is swapped constantly, often by the state objects themselves, to change behaviour as the context moves through its life. In a bridge the implementation is normally chosen once, when the object is built, and stays put.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the delegate change as a result of the calls it handles? That's State. If it's set up once for a platform or back end, it's a bridge.</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Bridge + <a href="../abstract-factory/">Abstract Factory</a>:</strong> a factory creates and configures the right implementor for the platform, as in the window example. <strong>Bridge + <a href="../adapter/">Adapter</a>:</strong> a concrete implementor is often an adapter around a third-party library. <strong>Bridge + <a href="../template-method/">Template Method</a>:</strong> abstraction methods are often template methods whose steps are implementor primitives.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../structural/">See all seven structural patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars,seg}=DP;
+const press=(g,label,key)=>{g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',label);g.dataset.k=key};
+const onKey=(svg,fn)=>{
+  svg.addEventListener('click',e=>{const g=e.target.closest('[data-k]');if(g)fn(g.dataset.k)});
+  svg.addEventListener('keydown',e=>{const g=e.target.closest('[data-k]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();fn(g.dataset.k)}});
+};
+
+/* ---------- Hero: m x n subclasses vs m + n with a bridge ---------- */
+const REM=[
+  {n:'Basic',op:'volumeUp()',f:(v,s)=>v+10},
+  {n:'Advanced',op:'mute()',f:(v,s)=>v===0?s:0},
+  {n:'Voice',op:'"louder"',f:(v,s)=>v+20},
+  {n:'Kids',op:'volumeUp()',f:(v,s)=>Math.min(v+10,30)}
+];
+const DEV=['TV','Radio','Speaker','Soundbar','Headphones'];
+const vol=DEV.map(()=>20),saved=DEV.map(()=>20);
+const svg=$('#hd'),hero=new Diagram(svg,$('#hlog'));
+const tl=mk('text',{x:85,y:16,'text-anchor':'middle',class:'ft'},svg);
+const tr=mk('text',{x:430,y:16,'text-anchor':'middle',class:'ft'},svg);
+let m=2,n=3,mode='bridge',cur=0;
+const ys=(i,c,gap)=>{const s=c>1?Math.min(gap,280/(c-1)):0;return 200+(i-(c-1)/2)*s};
+function drawHero(){
+  hero.clear();
+  if(cur>=n)cur=0;
+  if(mode==='bridge'){
+    tl.textContent='Abstraction';tr.textContent='Implementation';
+    hero.node('dev',{x:260,y:200,w:112,label:'Device',sub:'interface',hub:1});
+    for(let i=0;i<m;i++){
+      press(hero.node('r'+i,{x:85,y:ys(i,m,90),w:130,h:40,label:REM[i].n}),`Send ${REM[i].op} from the ${REM[i].n} remote`,'r'+i);
+      hero.edge('r'+i,'dev');
+    }
+    for(let j=0;j<n;j++){
+      press(hero.node('d'+j,{x:430,y:ys(j,n,70),w:130,label:DEV[j],sub:'vol '+vol[j],cls:j===cur?'acc':''}),`Plug the remotes into the ${DEV[j]}`,'d'+j);
+      hero.edge('d'+j,'dev',{dash:1});
+    }
+  }else{
+    tl.textContent='';tr.textContent='';
+    const cw=500/n,rh=Math.min(90,370/m);
+    for(let i=0;i<m;i++)for(let j=0;j<n;j++){
+      press(hero.node(`c${i}_${j}`,{x:10+cw*(j+.5),y:205+(i-(m-1)/2)*rh,w:Math.min(120,cw-8),label:REM[i].n,sub:DEV[j]}),
+        `${REM[i].n} remote for ${DEV[j]}: one class`,`c${i}_${j}`);
+    }
+  }
+  bars($('#hbars'),[
+    {label:'Subclassing: classes to write',val:m*n,on:mode==='sub'},
+    {label:'Bridge: classes to write',val:m+n,on:mode==='bridge'}
+  ],20);
+  $('#hdep').textContent=mode==='sub'
+    ?`Adding one more device means writing ${m} more classes, one for each kind of remote.`
+    :'Adding one more device means writing one class. Every remote can drive it at once.';
+  $('#hrv').textContent=m;$('#hnv').textContent=n;
+}
+function act(k){
+  if(k[0]==='d'){
+    cur=+k.slice(1);
+    for(let j=0;j<n;j++)hero.cls('d'+j,'acc',j===cur);
+    hero.log(`Plugged the remotes into the ${DEV[cur]}. Same remote objects, a different implementation behind the Device interface.`);
+    return;
+  }
+  if(k[0]==='c'){
+    const [i,j]=k.slice(1).split('_').map(Number);
+    hero.flash(k);
+    hero.log(`${REM[i].n} × ${DEV[j]} is one of ${m*n} classes. Its ${DEV[j]} code is copied in ${m-1} other remote classes, and its ${REM[i].n} logic in ${n-1} other device classes.`);
+    return;
+  }
+  const i=+k.slice(1),r=REM[i],d=cur;
+  hero.run(async()=>{
+    const before=vol[d];
+    if(before>0)saved[d]=before;
+    const nv=Math.max(0,Math.min(100,r.f(before,saved[d])));
+    const call=`setVolume(${nv})`;
+    await hero.send('r'+i,'dev',call);
+    await hero.send('dev','d'+d,call);
+    vol[d]=nv;hero.sub('d'+d,'vol '+nv);
+    hero.log(`${r.n} remote: ${r.op} became device.${call} on the ${DEV[d]}. The remote never knew which device it held.`);
+  });
+}
+onKey(svg,act);
+const hm=[$('#hm1'),$('#hm2')];
+hm[0].addEventListener('click',()=>{mode='sub';seg(hm,hm[0]);drawHero();hero.log(`Subclassing: one class per remote and device pair, ${m*n} in all.`)});
+hm[1].addEventListener('click',()=>{mode='bridge';seg(hm,hm[1]);drawHero();hero.log(`Bridge: ${m} remote classes and ${n} device classes, joined through Device.`)});
+$('#hr').addEventListener('input',e=>{m=+e.target.value;drawHero()});
+$('#hn').addEventListener('input',e=>{n=+e.target.value;drawHero()});
+drawHero();
+
+/* ---------- The GoF window example ---------- */
+const PLAT={x:{id:'x',cls:'XWindowImp',name:'X Window'},pm:{id:'pm',cls:'PMWindowImp',name:'Presentation Manager'}};
+const wd=new Diagram($('#wd'),$('#wlog'));
+let plat='x';
+wd.node('win',{x:130,y:60,w:150,label:'Window',sub:'abstraction'});
+wd.node('imp',{x:390,y:60,w:160,label:'WindowImp',sub:'implementor',cls:'end'});
+press(wd.node('icon',{x:68,y:185,w:120,label:'Icon',sub:'Window'}),'Draw the icon window','icon');
+press(wd.node('trans',{x:194,y:185,w:120,label:'Transient',sub:'Window'}),'Draw the transient window close box','trans');
+wd.node('x',{x:326,y:185,w:124,label:'XWindowImp',sub:'X11 calls',hub:1});
+wd.node('pm',{x:456,y:185,w:124,label:'PMWindowImp',sub:'PM calls',cls:'ghost'});
+wd.node('scr',{x:260,y:335,w:260,label:'Screen',sub:'nothing drawn yet'});
+wd.edge('icon','win');wd.edge('trans','win');
+wd.edge('win','imp',{label:'imp'});
+wd.edge('x','imp',{dash:1});wd.edge('pm','imp',{dash:1});
+wd.edge('x','scr');wd.edge('pm','scr');
+function setPlat(p){
+  plat=p;
+  wd.cls('x','hub',p==='x');wd.cls('x','ghost',p!=='x');
+  wd.cls('pm','hub',p==='pm');wd.cls('pm','ghost',p!=='pm');
+}
+function draw(which){
+  wd.run(async()=>{
+    const P=PLAT[plat];
+    if(which==='icon'){
+      await wd.send('icon','win','drawContents()');
+      await wd.send('win','imp','deviceBitmap()');
+      await wd.send('imp',P.id,'deviceBitmap()');
+      await wd.send(P.id,'scr','bitmap');
+      wd.sub('scr','icon drawn by '+P.cls);
+      wd.log(`IconWindow.drawContents() asked its imp for deviceBitmap(). ${P.cls} did the ${P.name} work; IconWindow has no platform code.`);
+    }else{
+      await wd.send('trans','win','drawCloseBox()');
+      await wd.send('win','imp','deviceRect()');
+      await wd.send('imp',P.id,'deviceRect()');
+      await wd.send(P.id,'scr','rectangle');
+      wd.sub('scr','close box drawn by '+P.cls);
+      wd.log(`TransientWindow.drawCloseBox() used Window.drawRect(), which called imp.deviceRect(). ${P.cls} drew it.`);
+    }
+  });
+}
+onKey($('#wd'),draw);
+$('#wi').addEventListener('click',()=>draw('icon'));
+$('#wt').addEventListener('click',()=>draw('trans'));
+const wp=[$('#wp1'),$('#wp2')];
+wp[0].addEventListener('click',()=>{seg(wp,wp[0]);wd.run(async()=>{setPlat('x');wd.log('Windows now get an XWindowImp. No Window class changed, and none was added.')})});
+wp[1].addEventListener('click',()=>{seg(wp,wp[1]);wd.run(async()=>{setPlat('pm');wd.log('Windows now get a PMWindowImp. No Window class changed, and none was added.')})});
+}
+</script>
+</body>
+</html>

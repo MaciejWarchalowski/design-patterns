@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chain of Responsibility pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Chain of Responsibility pattern: an expense approval chain, a middleware pipeline that can stop early, TypeScript code, and how it differs from Mediator, Observer and Decorator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="chain-of-responsibility">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="cd" class="dg" viewBox="0 0 520 450" role="img" aria-label="An expense goes to the team lead, then manager, director and CFO in turn until one has a high enough limit, or falls off the end of the chain"></svg>
+      <figcaption>Pick an amount and submit it. Each approver either handles it or passes it on.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../behavioral/">Behavioral pattern</a></p>
+      <h1>Chain of Responsibility</h1>
+      <p class="lede">Keep the sender of a request from knowing which object will handle it. Put the possible handlers in a chain and pass the request along until one of them deals with it.</p>
+      <div class="ctl">
+        <span class="big" id="camt">$7,500</span>
+        <label for="cr" class="small">Expense amount</label>
+        <input id="cr" type="range" min="0" max="100" value="52">
+      </div>
+      <div class="ctl" role="group" aria-label="Preset amounts">
+        <button type="button" class="pre" data-a="450">$450</button>
+        <button type="button" class="pre" data-a="32000">$32,000</button>
+        <button type="button" class="pre" data-a="180000">$180,000</button>
+        <button type="button" class="pre" data-a="320000">$320,000</button>
+      </div>
+      <div class="ctl"><button id="cgo" type="button" class="go">Submit expense</button></div>
+      <ul class="log" id="clog"><li>Pick an amount and submit it.</li></ul>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>The sender knows only the first link; each link decides for itself</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>Who approves an expense depends on the amount. If the sender picks the approver with a big <code>if/else</code>, it has to know every approver and every limit, and each new rule means editing the sender.</p>
+        <h3>The fix</h3>
+        <p>Each handler has a reference to the next one. It handles the request if it can, and otherwise passes it on. The sender knows only the first handler. You can add, remove or reorder handlers without touching the sender.</p>
+        <p><strong>Two variants.</strong> In the classic form, the first handler that can deal with the request stops the chain. In the <em>pipeline</em> or middleware form, every handler may do some work and then call the next one. Any of them can still stop early. Try it on the right.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Handler</dt><dd>Defines <code>handle(request)</code> and keeps a reference to its successor.</dd>
+          <dt>ConcreteHandler</dt><dd>Handles what it's responsible for and forwards everything else.</dd>
+          <dt>Client</dt><dd>Sends the request to the first handler.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>More than one object may handle a request, and which one isn't known in advance.</li>
+          <li>You want to send a request without naming the receiver.</li>
+          <li>The set of handlers, or their order, should be configurable at runtime.</li>
+        </ul>
+        <p class="mute">The GoF book's example is context-sensitive help: a help request goes from the clicked widget up through its containers until one of them has help to show.</p>
+      </div>
+      <figure>
+        <svg id="wd" class="dg" viewBox="0 0 520 360" role="img" aria-label="A web request passes through Logger, Auth and RateLimit middleware before reaching the handler; Auth can stop it with 401"></svg>
+        <div class="ctl">
+          <label class="chip"><input id="wl" type="checkbox" checked> Signed in</label>
+          <button id="wgo" type="button" class="go">Send GET /me</button>
+        </div>
+        <figcaption>The pipeline variant, as in web middleware: every link does its bit and calls <code>next()</code>. Untick "Signed in" and Auth ends the chain with 401, so the handler never runs.</figcaption>
+        <ul class="log" id="wlog"><li>Send a request through the middleware.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Chain examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="cc1">Approvers · TypeScript</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="cc2">Middleware · TypeScript</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="cc1"><code>abstract class Approver {
+  private next?: Approver;
+  setNext(n: Approver) { this.next = n; return n; }  <span class="c">// allows a.setNext(b).setNext(c)</span>
+
+  handle(amount: number): string {
+    if (this.canApprove(amount)) return `${this.constructor.name} approved $${amount}`;
+    if (this.next) return this.next.handle(amount);   <span class="c">// pass it on</span>
+    return `Nobody could approve $${amount}`;          <span class="c">// fell off the end</span>
+  }
+  protected abstract canApprove(amount: number): boolean;
+}
+
+class TeamLead extends Approver { canApprove(a: number) { return a &lt;= 1_000; } }
+class Manager  extends Approver { canApprove(a: number) { return a &lt;= 10_000; } }
+class Director extends Approver { canApprove(a: number) { return a &lt;= 50_000; } }
+class CFO      extends Approver { canApprove(a: number) { return a &lt;= 250_000; } }
+
+const chain = new TeamLead();
+chain.setNext(new Manager()).setNext(new Director()).setNext(new CFO());
+
+chain.handle(7_500);    <span class="c">// "Manager approved $7500"</span>
+chain.handle(320_000);  <span class="c">// "Nobody could approve $320000"</span></code></pre>
+<pre id="cc2" hidden><code>type Ctx = { path: string; user?: string; status?: number; body?: string };
+type Middleware = (ctx: Ctx, next: () =&gt; void) =&gt; void;
+
+const logger: Middleware = (ctx, next) =&gt; {
+  console.log("→", ctx.path);
+  next();
+  console.log("←", ctx.status);        <span class="c">// runs again on the way back</span>
+};
+const auth: Middleware = (ctx, next) =&gt; {
+  if (!ctx.user) { ctx.status = 401; return; }  <span class="c">// stops the chain</span>
+  next();
+};
+const handler: Middleware = (ctx) =&gt; {
+  ctx.status = 200;
+  ctx.body = `Hello ${ctx.user}`;
+};
+
+function compose(chain: Middleware[]) {
+  return (ctx: Ctx) =&gt; {
+    const run = (i: number): void =&gt; {
+      if (i &lt; chain.length) chain[i](ctx, () =&gt; run(i + 1));
+    };
+    run(0);
+  };
+}
+
+const app = compose([logger, auth, handler]);
+app({ path: "/me", user: "ana" });  <span class="c">// 200</span>
+app({ path: "/me" });               <span class="c">// 401, handler never runs</span></code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>Middleware:</strong> Express, Koa, ASP.NET Core and Django pass each request through a chain, using the pipeline variant.</li>
+          <li><strong>Servlet filters</strong> and HTTP client interceptors.</li>
+          <li><strong>DOM event bubbling:</strong> an event goes up the tree until <code>stopPropagation()</code> ends it.</li>
+          <li><strong>Exception handling:</strong> <code>catch</code> blocks up the call stack.</li>
+          <li><strong>Java class loaders,</strong> which delegate to their parent first.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>The sender doesn't know who handles the request.</li>
+              <li>You can add, remove or reorder handlers at runtime.</li>
+              <li>Each handler does one job.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>Nothing guarantees a request gets handled.</strong> It can fall off the end.</li>
+              <li>Long chains are hard to debug.</li>
+              <li>Order matters, and it's easy to get wrong.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Chain vs <a href="../mediator/">Mediator</a></h3>
+        <p>A mediator routes a message directly to the recipients its central rules choose. A chain has no central decision-maker: each handler decides for itself whether to take the request or pass it on, and the order of the chain is part of the policy.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is the routing decision made in one place, or step by step by the receivers themselves?</p>
+      </article>
+      <article>
+        <h3>Chain vs <a href="../observer/">Observer</a></h3>
+        <p>Observer delivers to every subscriber. A classic chain delivers to at most one handler.</p>
+        <p class="tell"><b>Tell-tale sign:</b> should one event reach everyone interested, or should one request be answered once?</p>
+      </article>
+      <article>
+        <h3>Chain vs <a href="../decorator/">Decorator</a></h3>
+        <p>Both link objects that each hold a reference to the next one, and the middleware variant looks a lot like stacked decorators. A decorator always forwards and adds behaviour around the call. A chain link may handle the request and stop.</p>
+        <p class="tell"><b>Tell-tale sign:</b> can a link decide that the rest of the chain never runs? Then it's a chain.</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Chain + <a href="../composite/">Composite</a>:</strong> a component's parent acts as its successor, as in the help example. <strong>Chain + <a href="../command/">Command</a>:</strong> the request passed along is often a command object.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../behavioral/">See all eleven behavioral patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Amounts, limits and names in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,Diagram}=DP;
+
+/* ---------- Hero: expense approval chain ---------- */
+const cd=new Diagram($('#cd'),$('#clog'));
+const fmt=a=>'$'+a.toLocaleString('en-US');
+const fmtS=a=>a>=1000?'$'+(a/1000)+'k':'$'+a;
+const HANDLERS=[{id:'tl',name:'Team lead',lim:1000},{id:'mg',name:'Manager',lim:10000},{id:'dr',name:'Director',lim:50000},{id:'cfo',name:'CFO',lim:250000}];
+let amt=7500;
+cd.node('src',{x:90,y:60,w:140,label:'Expense',sub:fmt(amt)});
+HANDLERS.forEach((h,i)=>cd.node(h.id,{x:350,y:60+i*90,w:220,label:h.name,sub:'approves up to '+fmt(h.lim)}));
+cd.node('end',{x:350,y:415,w:220,label:'End of chain',sub:'nobody handled it',cls:'end'});
+cd.edge('src','tl');
+HANDLERS.forEach((h,i)=>cd.edge(h.id,HANDLERS[i+1]?HANDLERS[i+1].id:'end',{dash:!HANDLERS[i+1]}));
+const L=Math.log(4000);
+const toAmt=v=>{const a=100*Math.exp(L*v/100),r=10**(Math.floor(Math.log10(a))-1);return Math.round(a/r)*r};
+function setAmt(a){amt=a;$('#camt').textContent=fmt(a);cd.sub('src',fmt(a))}
+$('#cr').addEventListener('input',e=>setAmt(toAmt(+e.target.value)));
+document.querySelectorAll('.pre').forEach(b=>b.addEventListener('click',()=>{
+  const a=+b.dataset.a;setAmt(a);$('#cr').value=String(Math.round(100*Math.log(a/100)/L));
+}));
+$('#cgo').addEventListener('click',()=>{
+  const a=amt;
+  cd.run(async()=>{
+    HANDLERS.forEach(h=>cd.sub(h.id,'approves up to '+fmt(h.lim)));
+    cd.sub('end','nobody handled it');
+    cd.log(`${fmt(a)} sent to the first handler. The sender doesn't know who will approve it.`);
+    await cd.send('src','tl',`approve(${fmtS(a)})`);
+    for(let i=0;i<HANDLERS.length;i++){
+      const h=HANDLERS[i];
+      if(a<=h.lim){cd.flash(h.id);cd.sub(h.id,'approved '+fmt(a));cd.log(`${h.name} approved ${fmt(a)}. The chain stops here.`);return}
+      cd.sub(h.id,'over my limit, passed on');
+      cd.log(`${h.name}: ${fmt(a)} is over my ${fmt(h.lim)} limit, so I'm passing it on.`);
+      await cd.send(h.id,HANDLERS[i+1]?HANDLERS[i+1].id:'end','pass on');
+    }
+    cd.sub('end','unhandled: '+fmt(a));
+    cd.log(`Nobody approved ${fmt(a)}. In this pattern a request can fall off the end of the chain.`);
+  });
+});
+
+/* ---------- Middleware pipeline ---------- */
+const wd=new Diagram($('#wd'),$('#wlog'));
+const MW=[{id:'req',label:'Request',sub:'GET /me'},{id:'log',label:'Logger',sub:'logs, then next()'},{id:'auth',label:'Auth',sub:'checks session'},{id:'rate',label:'RateLimit',sub:'0 of 5 used'},{id:'h',label:'Handler',sub:'builds reply'}];
+MW.forEach((m,i)=>wd.node(m.id,{x:260,y:32+i*74,w:230,h:46,label:m.label,sub:m.sub,hub:m.id==='h'}));
+for(let i=0;i<MW.length-1;i++)wd.edge(MW[i].id,MW[i+1].id,{label:i?'next()':''});
+let used=0;
+$('#wgo').addEventListener('click',()=>{
+  const signed=$('#wl').checked;
+  wd.run(async()=>{
+    wd.sub('h','builds reply');wd.sub('auth','checks session');
+    await wd.send('req','log','request');
+    wd.log('Logger wrote "→ GET /me" and called next().');
+    await wd.send('log','auth','next()');
+    if(!signed){
+      wd.sub('auth','no session: 401');
+      await wd.send('auth','log','401');
+      await wd.send('log','req','401');
+      wd.log('Auth found no session, set 401 and did not call next(). RateLimit and Handler never ran; Logger still logged the 401 on the way back.');
+      return;
+    }
+    wd.sub('auth','session ok');
+    await wd.send('auth','rate','next()');
+    if(used>=5){
+      wd.sub('rate','5 of 5 used: 429');
+      await wd.send('rate','auth','429');await wd.send('auth','log','429');await wd.send('log','req','429');
+      wd.log('RateLimit stopped the chain with 429 Too Many Requests. Reload the page to reset the sample limit.');
+      return;
+    }
+    used++;wd.sub('rate',`${used} of 5 used`);
+    await wd.send('rate','h','next()');
+    wd.sub('h','200 OK');
+    await wd.send('h','rate','200');await wd.send('rate','auth','200');await wd.send('auth','log','200');await wd.send('log','req','200');
+    wd.log(`Every link called next(); the Handler replied 200, and the response travelled back through the chain. Requests used: ${used} of 5.`);
+  });
+});
+}
+</script>
+</body>
+</html>

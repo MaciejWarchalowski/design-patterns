@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adapter pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Adapter pattern: watch a call get translated in flight, compare object and class adapters, see code in TypeScript and Java, and how it differs from Bridge, Facade, Decorator and Proxy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="adapter">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: a call translated in flight, with and without the adapter -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 400" role="img" aria-label="A dashboard that expects a Thermometer interface reads a sensor with a different interface, either directly or through an adapter"></svg>
+      <figcaption>Click the Dashboard (or Read temperature) and watch the call change shape as it passes through the adapter.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../structural/">Structural pattern</a></p>
+      <h1>Adapter</h1>
+      <p class="lede">Put a small translator between your code and a class whose interface doesn't fit. Your code keeps calling the interface it expects, and the adapter turns each call into one the other class understands.</p>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Wiring">
+          <button id="hm1" type="button" aria-pressed="false">No adapter</button>
+          <button id="hm2" type="button" aria-pressed="true">With adapter</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Sensor">
+          <button id="hs1" type="button" aria-pressed="true">US sensor (°F)</button>
+          <button id="hs2" type="button" aria-pressed="false">Lab probe (K)</button>
+        </div>
+        <button id="hread" type="button" class="go">Read temperature</button>
+      </div>
+      <p class="small" style="margin:14px 0 0">Dashboard shows</p>
+      <p class="big" id="hval">–</p>
+      <p id="hdep" class="small"></p>
+      <ul class="log" id="hlog"><li>Click the Dashboard in the diagram.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>A thin translator makes an existing class fit the interface your code already uses</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>Your code is written against one interface, say <code>Thermometer.celsius()</code>. A class that does exactly the job you need already exists, but it speaks differently: other method names, other argument order, other units, another data format. You can't change your code, because it calls the interface in many places, and you can't or shouldn't change the class, because it belongs to a library, a vendor or another team.</p>
+        <h3>The fix</h3>
+        <p>Write an <em>adapter</em> that implements the interface your code expects and holds the incompatible object. Each call that comes in is translated into the other class's terms, and the result is converted back on the way out. The client never learns that the adaptee exists, and the adaptee never learns that it is being adapted.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Target</dt><dd>The interface the client is written against, e.g. <code>celsius()</code>.</dd>
+          <dt>Client</dt><dd>Works with any object that implements the target.</dd>
+          <dt>Adaptee</dt><dd>An existing class with a useful but incompatible interface, e.g. <code>readF()</code>.</dd>
+          <dt>Adapter</dt><dd>Implements the target and translates calls to the adaptee.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>You want to use an existing class, but its interface doesn't match the one you need.</li>
+          <li>You are writing a reusable class that has to work with classes you can't foresee, so you define a narrow interface and let adapters plug others into it.</li>
+          <li>You need several existing subclasses of one class, and adapting each by subclassing would be impractical. An object adapter can adapt the parent's interface once and wrap any of them.</li>
+        </ul>
+        <p class="mute">The GoF book's own example is a drawing editor whose shapes share a <code>Shape</code> interface. Text is handled by <code>TextShape</code>, which adapts an existing <code>TextView</code> class from a UI toolkit, for example turning the editor's bounding-box request into the view's own extent query.</p>
+      </div>
+      <figure>
+        <svg id="od" class="dg" viewBox="0 0 520 380" role="img" aria-label="An adapter that either wraps a legacy printer object or inherits from the legacy printer class"></svg>
+        <div class="ctl">
+          <div class="seg" role="group" aria-label="Adapter kind">
+            <button id="ok1" type="button" aria-pressed="true">Object adapter</button>
+            <button id="ok2" type="button" aria-pressed="false">Class adapter</button>
+          </div>
+        </div>
+        <div class="ctl">
+          <button id="ocall" type="button" class="go">Call print()</button>
+          <button id="oswap" type="button">Use another printer subclass</button>
+        </div>
+        <div class="bars" id="obars"></div>
+        <figcaption>Two ways to build the same adapter. An object adapter wraps an instance (composition); a class adapter inherits from the adaptee. Swap in a subclass of the legacy printer to see where they differ.</figcaption>
+        <ul class="log" id="olog"><li>Call print() or switch the adapter kind.</li></ul>
+        <div class="tw">
+          <table class="stack">
+            <thead><tr><th></th><th>Object adapter</th><th>Class adapter</th></tr></thead>
+            <tbody>
+              <tr><th>Relationship</th><td>Holds an adaptee</td><td>Extends the adaptee</td></tr>
+              <tr><th>Objects at runtime</th><td>Two</td><td>One</td></tr>
+              <tr><th>Adaptee subclasses</th><td>Any can be passed in</td><td>One adapter class per class</td></tr>
+              <tr><th>Override adaptee code</th><td>Only by subclassing it separately</td><td>Yes, directly</td></tr>
+              <tr><th>Language needs</th><td>Nothing special</td><td>Target must be an interface, or the language needs multiple inheritance</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Adapter examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="ac1">Sensors · TypeScript</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="ac2">JDK · Java</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="ac1"><code><span class="c">// Target: the interface the client was written against</span>
+interface Thermometer {
+  celsius(): number;
+}
+
+<span class="c">// Adaptees: useful classes with the wrong interface and units</span>
+class UsSensor {
+  readF(): number { return 71.6; }
+}
+class LabProbe {
+  kelvin(): number { return 295.15; }
+}
+
+<span class="c">// Object adapters: implement the target, delegate to a wrapped adaptee</span>
+class FahrenheitAdapter implements Thermometer {
+  constructor(private sensor: UsSensor) {}
+  celsius(): number {
+    return ((this.sensor.readF() - 32) * 5) / 9;
+  }
+}
+class KelvinAdapter implements Thermometer {
+  constructor(private probe: LabProbe) {}
+  celsius(): number { return this.probe.kelvin() - 273.15; }
+}
+
+<span class="c">// Client: knows only Thermometer, so it never changes</span>
+class Dashboard {
+  constructor(private source: Thermometer) {}
+  render(): string {
+    return `${this.source.celsius().toFixed(1)} °C`;
+  }
+}
+
+new Dashboard(new FahrenheitAdapter(new UsSensor())).render(); <span class="c">// "22.0 °C"</span>
+new Dashboard(new KelvinAdapter(new LabProbe())).render();     <span class="c">// "22.0 °C"</span>
+
+<span class="c">// Class adapter: inherit the adaptee instead of wrapping it</span>
+class FahrenheitClassAdapter extends UsSensor implements Thermometer {
+  celsius(): number {
+    return ((this.readF() - 32) * 5) / 9;
+  }
+}</code></pre>
+<pre id="ac2" hidden><code>import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+<span class="c">// 1. In the JDK: InputStreamReader adapts a byte InputStream</span>
+<span class="c">//    to the character-based Reader interface, decoding as it goes.</span>
+Reader in = new InputStreamReader(System.in, StandardCharsets.UTF_8);
+BufferedReader lines = new BufferedReader(in);  <span class="c">// a decorator on top</span>
+
+<span class="c">// 2. Hand-written: adapt the legacy Enumeration to Iterator</span>
+class EnumerationIterator&lt;E&gt; implements Iterator&lt;E&gt; {
+    private final Enumeration&lt;E&gt; source;
+    EnumerationIterator(Enumeration&lt;E&gt; source) { this.source = source; }
+
+    public boolean hasNext() { return source.hasMoreElements(); }
+    public E next()          { return source.nextElement(); }
+    public void remove() {
+        <span class="c">// The adaptee can't do this, so the adapter says so</span>
+        throw new UnsupportedOperationException("remove");
+    }
+}
+
+Vector&lt;String&gt; legacy = new Vector&lt;&gt;(List.of("a", "b"));
+Iterator&lt;String&gt; it = new EnumerationIterator&lt;&gt;(legacy.elements());
+
+<span class="c">// Since Java 9 the JDK ships this adapter: legacy.elements().asIterator()</span></code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>Java I/O:</strong> <code>InputStreamReader</code> and <code>OutputStreamWriter</code> adapt byte streams to the character <code>Reader</code> and <code>Writer</code> interfaces.</li>
+          <li><strong>Java collections:</strong> <code>Arrays.asList</code> presents an array through the <code>List</code> interface, and <code>Collections.enumeration</code> and <code>Enumeration.asIterator</code> convert between the old and new iteration interfaces.</li>
+          <li><strong>Spring MVC:</strong> <code>HandlerAdapter</code> lets the <code>DispatcherServlet</code> invoke very different kinds of handler through one interface.</li>
+          <li><strong>Logging bridges:</strong> SLF4J's bindings adapt its <code>Logger</code> API to Logback, Log4j or <code>java.util.logging</code>.</li>
+          <li><strong>Ports and adapters (hexagonal architecture)</strong> and anti-corruption layers: wrappers that make a vendor SDK or legacy system fit an interface your domain defines.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>Reuse a class without editing it or its callers.</li>
+              <li>The translation lives in one small class you can test alone.</li>
+              <li>Swap one adaptee for another by swapping adapters.</li>
+              <li>Third-party types stay out of your core code.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>Lossy translation.</strong> Units, nulls, errors and edge cases rarely map one to one.</li>
+              <li>Adapters that grow business logic stop being adapters.</li>
+              <li>Each layer adds a call and a class to read through.</li>
+              <li>A class adapter ties you to one concrete adaptee class.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Adapter vs <a href="../bridge/">Bridge</a></h3>
+        <p>Both put an object between an abstraction and an implementation. An adapter is applied after the fact, to make two classes that were designed separately work together. A bridge is designed up front, so that an abstraction and its implementations can grow independently from the start.</p>
+        <p class="tell"><b>Tell-tale sign:</b> was the mismatch discovered (two existing interfaces that don't fit) or planned (one hierarchy split in two on purpose)? Discovered means adapter.</p>
+      </article>
+      <article>
+        <h3>Adapter vs <a href="../facade/">Facade</a></h3>
+        <p>Both wrap existing code. An adapter makes one object fit an interface the client <em>already has</em>. A facade <em>invents</em> a new, simpler interface in front of a whole subsystem of objects. You may well adapt one class to a facade's interface, but the intents differ.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is the wrapper's interface dictated by existing client code? If yes, it's an adapter. If it was designed to make a subsystem easier to use, it's a facade.</p>
+      </article>
+      <article>
+        <h3>Adapter vs <a href="../decorator/">Decorator</a></h3>
+        <p>Both wrap one object. A decorator keeps the interface identical and adds behaviour, so decorators stack. An adapter changes the interface and adds no behaviour beyond the translation, so stacking adapters is unusual.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the wrapper implement the same interface as the object it wraps? Same means decorator; different means adapter.</p>
+      </article>
+      <article>
+        <h3>Adapter vs <a href="../proxy/">Proxy</a></h3>
+        <p>A proxy has exactly the interface of the object it stands in for and controls access to it: lazily, remotely, with caching or checks. An adapter exists only because the interfaces differ.</p>
+        <p class="tell"><b>Tell-tale sign:</b> could the client be handed the real object instead without any code change? If yes, the wrapper is a proxy.</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Adapter + <a href="../facade/">Facade</a>:</strong> an anti-corruption layer is usually a facade over a legacy system, built from adapters. <strong>Adapter + <a href="../abstract-factory/">Abstract Factory</a>:</strong> a factory decides which adapter to build for the vendor or platform in use. <strong>Adapter + <a href="../iterator/">Iterator</a>:</strong> adapters often expose a foreign collection through a standard iterator.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../structural/">See all seven structural patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,Diagram,bars,seg,sleep}=DP;
+const press=(g,label,key)=>{g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',label);g.dataset.k=key};
+const onKey=(svg,fn)=>{
+  svg.addEventListener('click',e=>{const g=e.target.closest('[data-k]');if(g)fn(g.dataset.k)});
+  svg.addEventListener('keydown',e=>{const g=e.target.closest('[data-k]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();fn(g.dataset.k)}});
+};
+
+/* ---------- Hero: a call translated in flight ---------- */
+const SRC={
+  f:{name:'US sensor',call:'readF()',cls:'FahrenheitAdapter',unit:'°F',read:()=>59+Math.random()*27,toC:v=>(v-32)*5/9},
+  k:{name:'Lab probe',call:'kelvin()',cls:'KelvinAdapter',unit:'K',read:()=>288+Math.random()*15,toC:v=>v-273.15}
+};
+const hero=new Diagram($('#hd'),$('#hlog'));
+let hMode='adapt',hSrc='f';
+function drawHero(){
+  hero.clear();
+  const s=SRC[hSrc],on=hMode==='adapt';
+  press(hero.node('client',{x:115,y:70,w:180,label:'Dashboard',sub:'calls celsius()'}),'Ask the dashboard to read the temperature','read');
+  hero.node('target',{x:400,y:70,w:180,label:'Thermometer',sub:'celsius(): °C',cls:'end'});
+  hero.node('adapter',on?{x:400,y:215,w:190,label:'Adapter',sub:s.cls,hub:1}:{x:400,y:215,w:190,label:'Adapter',sub:'not there',cls:'ghost'});
+  hero.node('adaptee',{x:115,y:340,w:180,label:s.name,sub:'has '+s.call});
+  if(on){
+    hero.edge('client','adapter');
+    hero.edge('adapter','target',{dash:1,label:'implements'});
+    hero.edge('adapter','adaptee',{label:'wraps'});
+  }else{
+    hero.edge('client','adaptee',{dash:1,label:'wrong interface'});
+  }
+  $('#hdep').textContent=on
+    ?`Dashboard depends only on Thermometer. ${s.cls} does the translating, so supporting a new sensor means adding an adapter, not editing Dashboard.`
+    :`Dashboard is pointed straight at a class that has ${s.call} but no celsius(), so the call can't work.`;
+}
+function read(){
+  hero.run(async()=>{
+    const s=SRC[hSrc];
+    if(hMode==='direct'){
+      await hero.send('client','adaptee','celsius()');
+      hero.cls('adaptee','acc',true);
+      hero.sub('client','TypeError');
+      $('#hval').textContent='Error';
+      hero.log(`The ${s.name} has no celsius() method. Without an adapter, Dashboard itself would have to call ${s.call} and convert ${s.unit}.`);
+      await sleep(900);
+      hero.cls('adaptee','acc',false);
+      return;
+    }
+    const raw=s.read(),c=s.toC(raw).toFixed(1)+' °C',r=raw.toFixed(1)+' '+s.unit;
+    await hero.send('client','adapter','celsius()');
+    await hero.send('adapter','adaptee',s.call);
+    await hero.send('adaptee','adapter',r);
+    await hero.send('adapter','client',c);
+    hero.sub('client','shows '+c);
+    $('#hval').textContent=c;
+    hero.log(`Dashboard called celsius(). ${s.cls} called ${s.call}, got ${r} and returned ${c}. Neither side changed.`);
+  });
+}
+onKey($('#hd'),k=>{if(k==='read')read()});
+$('#hread').addEventListener('click',read);
+const hm=[$('#hm1'),$('#hm2')],hs=[$('#hs1'),$('#hs2')];
+hm[0].addEventListener('click',()=>{hMode='direct';seg(hm,hm[0]);drawHero();hero.log('Removed the adapter. Dashboard now points straight at the sensor.')});
+hm[1].addEventListener('click',()=>{hMode='adapt';seg(hm,hm[1]);drawHero();hero.log('Added the adapter between Dashboard and the sensor.')});
+hs[0].addEventListener('click',()=>{hSrc='f';seg(hs,hs[0]);drawHero();hero.log('Swapped in the US sensor. Only the adapter changed; Dashboard is the same object.')});
+hs[1].addEventListener('click',()=>{hSrc='k';seg(hs,hs[1]);drawHero();hero.log('Swapped in the lab probe. Only the adapter changed; Dashboard is the same object.')});
+drawHero();
+
+/* ---------- Object adapter vs class adapter ---------- */
+const VAR=[['LegacyPrinter','PrinterAdapter'],['ColorPrinter','ColorAdapter'],['PhotoPrinter','PhotoAdapter']];
+const od=new Diagram($('#od'),$('#olog'));
+let oKind='obj',oVar=0;const used=new Set([0]);
+function drawObj(){
+  od.clear();
+  const obj=oKind==='obj',[ad,cl]=VAR[oVar];
+  press(od.node('client',{x:105,y:60,w:160,label:'Client',sub:'calls print()'}),'Call print() through the adapter','call');
+  od.node('target',{x:395,y:60,w:170,label:'Printer',sub:'print(text)',cls:'end'});
+  od.node('adapter',{x:395,y:200,w:190,label:obj?'PrinterAdapter':cl,sub:obj?'object 1 of 2':'the only object',hub:1});
+  od.node('adaptee',{x:140,y:315,w:210,label:ad,sub:obj?'object 2 of 2':'base class, no object',cls:obj?'':'end'});
+  od.edge('client','adapter');
+  od.edge('adapter','target',{dash:1,label:'implements'});
+  od.edge('adapter','adaptee',{label:obj?'wraps':'extends'});
+  bars($('#obars'),[
+    {label:'Object adapter: adapter classes written',val:1,on:obj},
+    {label:'Class adapter: adapter classes written',val:used.size,on:!obj}
+  ],3);
+}
+function callObj(){
+  od.run(async()=>{
+    const obj=oKind==='obj',[ad,cl]=VAR[oVar];
+    await od.send('client','adapter','print()');
+    if(obj){
+      await od.send('adapter','adaptee','printLine()');
+      await od.send('adaptee','adapter','ok');
+      od.log(`PrinterAdapter forwarded print() to the separate ${ad} object it wraps, as printLine().`);
+    }else{
+      await od.send('adapter','adaptee','inherited');
+      od.log(`${cl} ran the printLine() it inherited from ${ad}. It is one object, so no forwarding call is made.`);
+    }
+    await od.send('adapter','client','done');
+  });
+}
+function swapObj(){
+  oVar=(oVar+1)%VAR.length;used.add(oVar);
+  const [ad,cl]=VAR[oVar];
+  drawObj();
+  od.flash('adaptee');
+  od.log(oKind==='obj'
+    ?`Passed a ${ad} to the same PrinterAdapter at runtime. Still one adapter class.`
+    :`A class adapter is fixed to one class when it's compiled, so ${ad} needs its own ${cl}.`);
+}
+onKey($('#od'),k=>{if(k==='call')callObj()});
+$('#ocall').addEventListener('click',callObj);
+$('#oswap').addEventListener('click',swapObj);
+const ok=[$('#ok1'),$('#ok2')];
+ok[0].addEventListener('click',()=>{oKind='obj';seg(ok,ok[0]);drawObj();od.log('Object adapter: it holds a reference to an adaptee object and delegates to it.')});
+ok[1].addEventListener('click',()=>{oKind='cls';seg(ok,ok[1]);drawObj();od.log('Class adapter: it extends the adaptee class and implements the target interface.')});
+drawObj();
+}
+</script>
+</body>
+</html>

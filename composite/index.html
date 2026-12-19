@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Composite pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Composite pattern: a live file tree where one size() call recurses through folders, a drawing editor that moves shapes and groups alike, code in TypeScript and Java, and how it differs from Decorator, Interpreter and Visitor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="composite">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: one call on any node of the tree, recursing to the leaves -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="ht" class="dg" viewBox="0 0 520 420" role="img" aria-label="A folder tree. The project folder holds src, docs and logo.png; src holds app.ts and the lib folder; lib holds util.ts and api.ts; docs holds notes.md."></svg>
+      <figcaption>Dark boxes are folders (composites); light boxes are files (leaves). Pick an action, then click any box.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../structural/">Structural pattern</a></p>
+      <h1>Composite</h1>
+      <p class="lede">Arrange objects into a tree and let clients treat one object and a whole group of them the same way. A folder answers the same call as a file; it just passes the call to its children and combines their answers.</p>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="What a click does">
+          <button id="hm1" type="button" aria-pressed="true">size()</button>
+          <button id="hm2" type="button" aria-pressed="false">add()</button>
+          <button id="hm3" type="button" aria-pressed="false">remove()</button>
+        </div>
+        <button id="hrs" type="button">Reset</button>
+      </div>
+      <div class="bars" id="hbars"></div>
+      <ul class="log" id="hlog"><li>Click any folder or file to call size() on it.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>A group answers the same calls as a single item</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>A file manager needs the size of a file, of a folder, and of a folder full of folders. Without a shared interface, client code checks <code>instanceof Folder</code>, loops over the children and recurses by hand. Those checks get copied into every feature, and each new node type, such as a symlink or a zip archive, means finding and changing all of them.</p>
+        <h3>The fix</h3>
+        <p>Give leaves and containers one interface, the <em>Component</em>. A leaf implements each operation itself. A composite keeps a list of Components, which can be leaves or other composites, and implements each operation by calling it on every child and combining the results. The recursion lives inside the tree, and the client makes one call on whatever it holds.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Component</dt><dd>The shared interface, e.g. <code>size()</code> or <code>draw()</code>. Clients only use this.</dd>
+          <dt>Leaf</dt><dd>A node with no children that does the real work, e.g. a file or a circle.</dd>
+          <dt>Composite</dt><dd>Holds child Components, forwards each call to them and combines what they return.</dd>
+          <dt>Client</dt><dd>Works with the tree through Component and never checks which kind it has.</dd>
+        </dl>
+        <h3>Transparency or safety</h3>
+        <p>Where do <code>add()</code> and <code>remove()</code> go? Put them on Component and every node looks identical, but a leaf has to reject them at runtime. Put them only on Composite and the compiler catches misuse, but the client must know when it holds a composite. The demo above takes the safe route; the DOM takes the transparent one.</p>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>Your data is a part-whole hierarchy: folders, UI containers, drawings with groups, org charts, menus with submenus.</li>
+          <li>Clients should not care whether they hold one object or a group of them.</li>
+          <li>Operations aggregate naturally over the tree: sum, render, validate, enable, move.</li>
+        </ul>
+        <p class="mute">The GoF book's own example is a drawing editor. A Picture holds Lines, Rectangles, Text and other Pictures, and calling draw() on a picture draws everything inside it.</p>
+      </div>
+      <figure>
+        <svg id="dw" class="dg" viewBox="0 0 520 380" role="img" aria-label="A drawing editor. On the left, a canvas with a circle, a square and a bar. On the right, the object tree: Drawing holds Badge and Bar; Badge holds Circle and Square."></svg>
+        <div class="ctl">
+          <div class="seg" role="group" aria-label="Client design">
+            <button id="dm1" type="button" aria-pressed="true">One interface</button>
+            <button id="dm2" type="button" aria-pressed="false">No common interface</button>
+          </div>
+          <button id="drs" type="button">Reset</button>
+        </div>
+        <div class="code">
+          <header><span>Your code to move the selection</span></header>
+<pre id="dp1"><code><span class="c">// Shape or Group: the same call</span>
+selected.move(15, 0);</code></pre>
+<pre id="dp2" hidden><code><span class="c">// The client walks the tree and checks every type</span>
+function move(x: Circle | Rect | Group, dx: number) {
+  if (x instanceof Group) x.parts.forEach(p =&gt; move(p, dx));
+  else if (x instanceof Circle) x.cx += dx;
+  else if (x instanceof Rect) x.x += dx;
+}</code></pre>
+        </div>
+        <div class="bars" id="dbars"></div>
+        <figcaption>Click a box in the tree to call move() on it, and watch the shapes on the canvas. Then switch to "No common interface" and do the same.</figcaption>
+        <ul class="log" id="dlog"><li>Click Badge to move the circle and square together.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Composite examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="cc1">Files · TypeScript</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="cc2">Graphics · Java</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="cc1"><code><span class="c">// Component: the one interface clients use for files and folders</span>
+interface Entry {
+  readonly name: string;
+  size(): number;
+  print(indent?: string): void;
+}
+
+<span class="c">// Leaf: does the real work</span>
+class FileItem implements Entry {
+  constructor(readonly name: string, private bytes: number) {}
+  size() { return this.bytes; }
+  print(indent = "") { console.log(`${indent}${this.name}  ${this.bytes} B`); }
+}
+
+<span class="c">// Composite: stores children and forwards each call to them</span>
+class Folder implements Entry {
+  private children: Entry[] = [];
+  constructor(readonly name: string) {}
+
+  add(...entries: Entry[]): this { this.children.push(...entries); return this; }
+  remove(entry: Entry): void {
+    this.children = this.children.filter(c =&gt; c !== entry);
+  }
+
+  size(): number {
+    return this.children.reduce((sum, c) =&gt; sum + c.size(), 0);
+  }
+  print(indent = ""): void {
+    console.log(`${indent}${this.name}/  ${this.size()} B`);
+    for (const c of this.children) c.print(indent + "  ");
+  }
+}
+
+<span class="c">// Client code never asks which kind of Entry it holds</span>
+const project = new Folder("project").add(
+  new Folder("src").add(
+    new FileItem("app.ts", 12_000),
+    new Folder("lib").add(new FileItem("util.ts", 4_000)),
+  ),
+  new FileItem("logo.png", 20_000),
+);
+console.log(project.size());   <span class="c">// 36000</span>
+project.print();</code></pre>
+<pre id="cc2" hidden><code>import java.awt.Graphics2D;
+import java.util.ArrayList;
+import java.util.List;
+
+interface Graphic {
+    void draw(Graphics2D g);
+    void moveBy(int dx, int dy);
+}
+
+class Rect implements Graphic {                <span class="c">// leaf</span>
+    private int x, y;
+    private final int w, h;
+    Rect(int x, int y, int w, int h) { this.x = x; this.y = y; this.w = w; this.h = h; }
+    public void draw(Graphics2D g)      { g.drawRect(x, y, w, h); }
+    public void moveBy(int dx, int dy)  { x += dx; y += dy; }
+}
+
+class Picture implements Graphic {             <span class="c">// composite</span>
+    private final List&lt;Graphic&gt; parts = new ArrayList&lt;&gt;();
+    Picture add(Graphic part) { parts.add(part); return this; }
+    public void draw(Graphics2D g) {
+        for (Graphic p : parts) p.draw(g);
+    }
+    public void moveBy(int dx, int dy) {
+        for (Graphic p : parts) p.moveBy(dx, dy);
+    }
+}
+
+<span class="c">// A picture can hold other pictures; callers never check which is which</span>
+Graphic logo = new Picture()
+    .add(new Rect(0, 0, 40, 40))
+    .add(new Picture()
+        .add(new Rect(50, 0, 10, 10))
+        .add(new Rect(65, 0, 10, 10)));
+logo.moveBy(100, 20);   <span class="c">// every rectangle moves, however deep</span></code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>The DOM:</strong> elements and text nodes are both a <code>Node</code>. <code>textContent</code> on an element gathers the text of every descendant. <code>appendChild</code> is declared on <code>Node</code>, and a text node throws if you call it: the transparent choice.</li>
+          <li><strong>Java AWT and Swing:</strong> <code>Container</code> is itself a <code>Component</code> that holds Components, so painting and layout recurse through panels. <code>JMenu</code> extends <code>JMenuItem</code>, so a submenu is just another item.</li>
+          <li><strong>Scene graphs:</strong> in Three.js, a <code>Group</code> and a <code>Mesh</code> are both <code>Object3D</code>, and moving a group moves everything in it.</li>
+          <li><strong>UI trees in React, Flutter and SwiftUI:</strong> views are built from views, and the framework renders a whole subtree the same way it renders one.</li>
+          <li><strong>Syntax trees</strong> in compilers and linters, where an expression node holds other expression nodes.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>Clients stay simple: one call, no type checks.</li>
+              <li>New leaf or composite types plug in without touching client code.</li>
+              <li>Recursive operations read naturally and live with the data.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>Too general.</strong> It's hard to say "a toolbar may only hold buttons"; you end up checking at runtime.</li>
+              <li>Child-management methods force a transparency-or-safety trade-off.</li>
+              <li>Deep or wide trees make repeated aggregate calls slow; cache results and invalidate on change.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Composite vs <a href="../decorator/">Decorator</a></h3>
+        <p>Both build recursive structures out of objects that share one interface. A decorator wraps exactly one object to <em>add</em> behaviour, and is usually invisible to the caller. A composite holds many children to <em>group</em> them, and its job is to combine their results.</p>
+        <p class="tell"><b>Tell-tale sign:</b> one wrapped object and extra behaviour means Decorator; a list of children and an aggregated answer means Composite.</p>
+      </article>
+      <article>
+        <h3>Composite vs <a href="../interpreter/">Interpreter</a></h3>
+        <p>An interpreter's abstract syntax tree <em>is</em> a composite: <code>Add</code> holds two expressions, a <code>Number</code> is a leaf. Interpreter adds the idea that each class stands for a grammar rule and that the shared operation is evaluation.</p>
+        <p class="tell"><b>Tell-tale sign:</b> if the node classes map to rules of a language and the call is <code>interpret()</code> or <code>evaluate()</code>, it's Interpreter built on a composite.</p>
+      </article>
+      <article>
+        <h3>Composite vs <a href="../visitor/">Visitor</a> and <a href="../iterator/">Iterator</a></h3>
+        <p>These don't compete with Composite; they work on it. Composite puts each operation in the node classes. Visitor moves operations out into separate visitor classes, so you can add "export as SVG" without editing every node. Iterator walks the tree in a chosen order without exposing how children are stored.</p>
+        <p class="tell"><b>Tell-tale sign:</b> if the tree is stable but the list of operations keeps growing, add a Visitor to your Composite.</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Composite + <a href="../flyweight/">Flyweight</a>:</strong> share identical leaves, such as the glyphs in a document; leaves then can't store their parent, so it's passed in. <strong>Composite + <a href="../chain-of-responsibility/">Chain of Responsibility</a>:</strong> parent links form the chain, as when a UI event bubbles up through containers. <strong>Composite + <a href="../command/">Command</a>:</strong> a macro command is a composite of commands.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../structural/">See all seven structural patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars,seg}=DP;
+
+/* ---------- Hero: a file tree where size() recurses ---------- */
+const ht=new Diagram($('#ht'),$('#hlog'));
+let uid=0,tree=null,hMode='size',newN=0;
+const F=(name,kb)=>({id:'n'+(uid++),name,kb,kids:null});
+const D=(name,...kids)=>({id:'n'+(uid++),name,kids});
+const isDir=n=>!!n.kids;
+const lab=n=>isDir(n)?n.name+'/':n.name;
+const NEW=['a.txt','b.txt','c.txt','d.txt','e.txt','f.txt'];
+const byId={},parent={};
+function seed(){
+  uid=0;newN=0;
+  tree=D('project',D('src',F('app.ts',12),D('lib',F('util.ts',4),F('api.ts',6))),D('docs',F('notes.md',3)),F('logo.png',20));
+}
+const slots=n=>isDir(n)&&n.kids.length?n.kids.reduce((a,k)=>a+slots(k),0):1;
+function drawTree(){
+  ht.clear();
+  for(const k of Object.keys(byId))delete byId[k];
+  const total=slots(tree),sw=Math.min(112,500/total),x0=260-sw*total/2+sw/2;
+  let s=0;
+  const place=(n,d,p)=>{
+    byId[n.id]=n;parent[n.id]=p;n.y=42+d*112;
+    if(isDir(n)&&n.kids.length){n.kids.forEach(k=>place(k,d+1,n));n.x=(n.kids[0].x+n.kids[n.kids.length-1].x)/2}
+    else n.x=x0+sw*(s++);
+  };
+  place(tree,0,null);
+  const draw=n=>{
+    const g=ht.node(n.id,{x:n.x,y:n.y,w:n===tree?124:sw-8,label:lab(n),sub:isDir(n)?'? KB':n.kb+' KB',hub:isDir(n)});
+    g.setAttribute('tabindex','0');g.setAttribute('role','button');g.dataset.id=n.id;
+    g.setAttribute('aria-label',(isDir(n)?'Folder ':'File ')+lab(n));
+    if(isDir(n))for(const k of n.kids){draw(k);ht.edge(n.id,k.id,{arrow:'none'})}
+  };
+  draw(tree);
+}
+function hBars(calls){
+  bars($('#hbars'),[
+    {label:'Calls your code made',val:calls?1:0},
+    {label:'size() calls the tree made for you',val:calls?calls-1:0,on:true}
+  ],12);
+}
+async function size(n,c){
+  c.n++;
+  if(!isDir(n))return n.kb;
+  const parts=await Promise.all(n.kids.map(async k=>{
+    await ht.send(n.id,k.id,'size()');
+    const v=await size(k,c);
+    await ht.send(k.id,n.id,v+' KB');
+    return v;
+  }));
+  const v=parts.reduce((a,b)=>a+b,0);
+  ht.sub(n.id,v+' KB');
+  return v;
+}
+function act(id){
+  ht.run(async()=>{
+    const n=byId[id];if(!n)return;
+    if(hMode==='size'){
+      for(const k of Object.keys(byId))if(isDir(byId[k]))ht.sub(k,'? KB');
+      ht.flash(id);
+      const c={n:0},v=await size(n,c);
+      hBars(c.n);
+      ht.log(isDir(n)
+        ?`You called ${lab(n)}.size() once. It made ${c.n-1} more calls down the tree and added up ${v} KB.`
+        :`${n.name} is a leaf, so size() just returned its own ${v} KB. Your code made exactly the same call as for a folder.`);
+    }else if(hMode==='add'){
+      if(!isDir(n)){ht.flash(id);ht.log(`${n.name} is a leaf. Here only Folder has add(): safe, but the client must know it holds a folder.`);return}
+      if(slots(tree)+(n.kids.length?1:0)>7){ht.log('The diagram is full. Remove something first.');return}
+      const f=F(NEW[newN++%NEW.length],1+Math.floor(Math.random()*9));
+      n.kids.push(f);drawTree();ht.flash(f.id);
+      ht.log(`add() put ${f.name} (${f.kb} KB) into ${lab(n)}. Every folder above it now counts it in size(), with no change to client code.`);
+    }else{
+      const p=parent[id];
+      if(!p){ht.flash(id);ht.log('The root has no parent to remove it from.');return}
+      p.kids=p.kids.filter(k=>k!==n);drawTree();ht.flash(p.id);
+      ht.log(isDir(n)
+        ?`remove() took ${lab(n)} out of ${lab(p)}, and everything inside it went too.`
+        :`remove() took ${n.name} out of ${lab(p)}. Nothing else had to change.`);
+    }
+  });
+}
+const hsvg=$('#ht');
+hsvg.addEventListener('click',e=>{const g=e.target.closest('[data-id]');if(g)act(g.dataset.id)});
+hsvg.addEventListener('keydown',e=>{const g=e.target.closest('[data-id]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act(g.dataset.id)}});
+const hm=[$('#hm1'),$('#hm2'),$('#hm3')],MODES=['size','add','remove'];
+const HINT={size:'Click any folder or file to call size() on it.',add:'Click a folder to add a file to it.',remove:'Click a file or folder to remove it from its parent.'};
+hm.forEach((b,i)=>b.addEventListener('click',()=>{hMode=MODES[i];seg(hm,b);ht.log(HINT[hMode])}));
+$('#hrs').addEventListener('click',()=>ht.run(async()=>{seed();drawTree();hBars(0);ht.log('Back to the starting tree.')}));
+seed();drawTree();hBars(0);
+
+/* ---------- Drawing editor: move() on shapes and groups ---------- */
+const dsvg=$('#dw');
+const dw=new Diagram(dsvg,$('#dlog'));
+mk('rect',{x:10,y:20,width:240,height:340,rx:8,class:'frame'},dsvg);
+const ct=mk('text',{x:24,y:44,class:'ft'},dsvg);ct.textContent='Canvas';
+const shapes={};
+const mkShape=(id,tag,at)=>{
+  const g=mk('g',{class:'nd'},dsvg);g.style.transition='transform .45s';
+  mk(tag,at,g);shapes[id]={g,dx:0};
+};
+mkShape('circle','circle',{cx:75,cy:110,r:34});
+mkShape('square','rect',{x:105,y:132,width:64,height:64,rx:4});
+mkShape('bar','rect',{x:40,y:280,width:150,height:28,rx:4});
+const T={
+  drawing:{label:'Drawing',x:415,y:50,w:110,kids:['badge','bar'],type:'Group'},
+  badge:{label:'Badge',x:355,y:170,w:100,kids:['circle','square'],type:'Group'},
+  bar:{label:'Bar',x:465,y:170,w:90,type:'Rect'},
+  circle:{label:'Circle',x:305,y:290,w:86,type:'Circle'},
+  square:{label:'Square',x:410,y:290,w:90,type:'Rect'}
+};
+dw.node('client',{x:305,y:50,w:84,label:'Client',cls:'end'});
+for(const [id,n] of Object.entries(T)){
+  const g=dw.node(id,{x:n.x,y:n.y,w:n.w,label:n.label,hub:!!n.kids});
+  g.setAttribute('tabindex','0');g.setAttribute('role','button');g.dataset.k=id;
+  g.setAttribute('aria-label','Call move on '+n.label);
+}
+for(const [id,n] of Object.entries(T))if(n.kids)for(const k of n.kids)dw.edge(id,k,{arrow:'end'});
+const STEP=15,MAX=60,CHECKS={Group:1,Circle:2,Rect:3};
+const leavesOf=id=>T[id].kids?T[id].kids.flatMap(leavesOf):[id];
+const checksFor=id=>CHECKS[T[id].type]+(T[id].kids?T[id].kids.reduce((a,k)=>a+checksFor(k),0):0);
+let dMode='one';
+function dBars(id){
+  const c=checksFor(id),nm=T[id].label;
+  bars($('#dbars'),[
+    {label:`Type checks to move ${nm}, one interface`,val:0,on:dMode==='one'},
+    {label:`Type checks to move ${nm}, no common interface`,val:c,on:dMode==='no'}
+  ],10);
+}
+function shift(id){const s=shapes[id];s.dx+=STEP;s.g.style.transform=`translate(${s.dx}px,0px)`}
+async function moveC(id){
+  const n=T[id];
+  if(!n.kids){shift(id);return}
+  await Promise.all(n.kids.map(async k=>{await dw.send(id,k,'move()');await moveC(k)}));
+}
+async function moveNo(id){
+  await dw.send('client',id,'instanceof?');
+  const n=T[id];
+  if(!n.kids){shift(id);return}
+  for(const k of n.kids)await moveNo(k);
+}
+function moveOn(id){
+  dw.run(async()=>{
+    const lv=leavesOf(id),nm=T[id].label;
+    dBars(id);
+    if(lv.some(l=>shapes[l].dx+STEP>MAX)){dw.flash(id);dw.log(`Moving ${nm} again would push it off the canvas. Press Reset.`);return}
+    const groupsIn=k=>T[k].kids?1+T[k].kids.reduce((a,c)=>a+groupsIn(c),0):0;
+    const groups=groupsIn(id);
+    if(dMode==='one'){
+      await dw.send('client',id,'move(15,0)');
+      await moveC(id);
+      dw.log(T[id].kids
+        ?`Your code called ${nm}.move() once. ${groups===1?'That group':groups+' groups'} forwarded it to ${lv.length} shapes, and you made no type checks.`
+        :`${nm} is a single shape and got the very same move() call a group would.`);
+    }else{
+      await moveNo(id);
+      dw.log(`Your code walked ${nm} itself and made ${checksFor(id)} type checks to learn what each object was. Add a Triangle class and this code has to change.`);
+    }
+  });
+}
+dsvg.addEventListener('click',e=>{const g=e.target.closest('[data-k]');if(g)moveOn(g.dataset.k)});
+dsvg.addEventListener('keydown',e=>{const g=e.target.closest('[data-k]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();moveOn(g.dataset.k)}});
+const dm=[$('#dm1'),$('#dm2')];
+dm.forEach((b,i)=>b.addEventListener('click',()=>{
+  dMode=i?'no':'one';seg(dm,b);
+  $('#dp1').hidden=!!i;$('#dp2').hidden=!i;
+  dBars('drawing');
+  dw.log(i?'Now the client does the walking. Click a box in the tree.':'Now every object shares one interface. Click a box in the tree.');
+}));
+$('#drs').addEventListener('click',()=>dw.run(async()=>{
+  for(const s of Object.values(shapes)){s.dx=0;s.g.style.transform=''}
+  dw.log('Every shape is back where it started.');
+}));
+dBars('drawing');
+}
+</script>
+</body>
+</html>

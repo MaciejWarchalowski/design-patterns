@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategy pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Strategy pattern: a route planner with swappable strategies, a live sort driven by comparison functions, code in TypeScript, and how it differs from State, Template Method and Command.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="strategy">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: a context that delegates to whichever strategy the client plugged in -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 400" role="img" aria-label="A client calls a RoutePlanner, which delegates to one of four route strategies: driving, cycling, walking or transit"></svg>
+      <figcaption>Pick a strategy, then plan the route. RoutePlanner makes the same call every time; only the object behind it changes.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../behavioral/">Behavioral pattern</a></p>
+      <h1>Strategy</h1>
+      <p class="lede">Define a family of algorithms, put each one in its own object behind a common interface, and let the client choose which one to use. The algorithm can then change without touching the code that uses it.</p>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Route strategy">
+          <button id="hs0" type="button" aria-pressed="true">Driving</button>
+          <button id="hs1" type="button" aria-pressed="false">Cycling</button>
+          <button id="hs2" type="button" aria-pressed="false">Walking</button>
+          <button id="hs3" type="button" aria-pressed="false">Transit</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <label class="chip"><input id="hrush" type="checkbox"> Rush hour</label>
+        <button id="hgo" type="button" class="go">Plan route</button>
+      </div>
+      <div class="bars" id="hbars"></div>
+      <ul class="log" id="hlog"><li>Plan a route, then switch strategy and plan it again.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>The context calls one method and a swappable object does the work</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>A class that supports several ways of doing one job, such as routing by car, bike or on foot, tends to collect them in one growing <code>if</code>/<code>else</code>. Each new variant means editing a class that already works, every variant is loaded whether it's used or not, and no algorithm can be tested on its own.</p>
+        <h3>The fix</h3>
+        <p>Move each algorithm into its own class behind a shared interface. The context holds one strategy and calls it through that interface, without knowing which one it has. The client, or the configuration, decides which strategy to plug in and can swap it later.</p>
+        <p>In languages with first-class functions a strategy is often just a function you pass in, like the comparison function on the right.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Strategy</dt><dd>The interface every algorithm implements, e.g. <code>buildRoute(from, to)</code>.</dd>
+          <dt>ConcreteStrategy</dt><dd>One algorithm, such as <code>DrivingStrategy</code> or <code>WalkingStrategy</code>.</dd>
+          <dt>Context</dt><dd>Holds a strategy and calls it, passing in the data it needs or passing itself.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>Several related classes differ only in how they do one thing.</li>
+          <li>You need variants of an algorithm, chosen at runtime or by configuration.</li>
+          <li>An algorithm uses data or helpers that its callers shouldn't see.</li>
+          <li>A class picks between behaviours with a conditional that keeps growing.</li>
+        </ul>
+        <p class="mute">The GoF book's own example is a <code>Composition</code> that breaks text into lines through a <code>Compositor</code>: a simple one, a TeX-style one that balances whole paragraphs, or one that puts a fixed number of items on each line.</p>
+      </div>
+      <figure>
+        <svg id="sd" class="dg" viewBox="0 0 520 300" role="img" aria-label="The built-in sort method calls whichever comparison function it was given: byTitle, byPriority or byDue"></svg>
+        <div class="ctl">
+          <div class="seg" role="group" aria-label="Sort by">
+            <button id="ss0" type="button" aria-pressed="false">Title</button>
+            <button id="ss1" type="button" aria-pressed="false">Priority</button>
+            <button id="ss2" type="button" aria-pressed="false">Due date</button>
+          </div>
+        </div>
+        <p class="small"><code id="scode">tasks</code></p>
+        <div class="tw">
+          <table>
+            <thead><tr><th>Task</th><th>Priority</th><th>Due</th></tr></thead>
+            <tbody id="stab"></tbody>
+          </table>
+        </div>
+        <figcaption>This is real: the table is sorted by the browser's own <code>Array.prototype.sort</code>, which calls whichever comparison function you hand it. Sort by due date, then by priority, to see that ties keep their order.</figcaption>
+        <ul class="log" id="slog"><li>Choose a sort order.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Strategy examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="tc1">Classes · TypeScript</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="tc2">Functions · TypeScript</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="tc1"><code>type Point = { x: number; y: number };
+type Route = { minutes: number; via: string };
+
+<span class="c">// The strategy interface: one way to answer one question</span>
+interface RouteStrategy {
+  buildRoute(from: Point, to: Point): Route;
+}
+
+const km = (a: Point, b: Point) =&gt; Math.hypot(b.x - a.x, b.y - a.y);
+
+class DrivingStrategy implements RouteStrategy {
+  constructor(private rushHour = false) {}
+  buildRoute(a: Point, b: Point): Route {
+    const speed = this.rushHour ? 15 : 40;            <span class="c">// km/h</span>
+    return { minutes: (km(a, b) * 1.3) / speed * 60, via: "roads" };
+  }
+}
+
+class WalkingStrategy implements RouteStrategy {
+  buildRoute(a: Point, b: Point): Route {
+    return { minutes: km(a, b) / 5 * 60, via: "footpaths" };
+  }
+}
+
+<span class="c">// Context: uses whatever strategy it holds and never asks which one it is</span>
+class RoutePlanner {
+  constructor(private strategy: RouteStrategy) {}
+  setStrategy(s: RouteStrategy) { this.strategy = s; }
+  route(from: Point, to: Point): string {
+    const r = this.strategy.buildRoute(from, to);
+    return `${Math.round(r.minutes)} min via ${r.via}`;
+  }
+}
+
+<span class="c">// Client: chooses the strategy, and may swap it at any time</span>
+const home = { x: 0, y: 0 }, office = { x: 3, y: 4 };
+const nav = new RoutePlanner(new DrivingStrategy());
+console.log(nav.route(home, office));        <span class="c">// 10 min via roads</span>
+nav.setStrategy(new DrivingStrategy(true));
+console.log(nav.route(home, office));        <span class="c">// 26 min via roads</span>
+nav.setStrategy(new WalkingStrategy());
+console.log(nav.route(home, office));        <span class="c">// 60 min via footpaths</span></code></pre>
+<pre id="tc2" hidden><code><span class="c">// In languages with first-class functions, a strategy is often just a function</span>
+type Pricing = (subtotal: number) =&gt; number;
+
+const regular: Pricing = (s) =&gt; s;
+const member: Pricing = (s) =&gt; s * 0.9;
+const blackFriday: Pricing = (s) =&gt; (s &gt;= 100 ? s - 25 : s);
+
+class Checkout {
+  constructor(private pricing: Pricing = regular) {}
+  usePricing(p: Pricing) { this.pricing = p; }
+  total(items: { price: number; qty: number }[]): number {
+    const subtotal = items.reduce((sum, i) =&gt; sum + i.price * i.qty, 0);
+    return Math.round(this.pricing(subtotal) * 100) / 100;
+  }
+}
+
+const cart = [{ price: 40, qty: 2 }, { price: 25, qty: 1 }];
+const checkout = new Checkout();
+console.log(checkout.total(cart));   <span class="c">// 105</span>
+checkout.usePricing(member);
+console.log(checkout.total(cart));   <span class="c">// 94.5</span>
+checkout.usePricing(blackFriday);
+console.log(checkout.total(cart));   <span class="c">// 80</span>
+
+<span class="c">// The same idea in the standard library: sort() takes a comparison strategy</span>
+const byPrice = (a: { price: number }, b: { price: number }) =&gt; a.price - b.price;
+console.log(cart.slice().sort(byPrice).map(i =&gt; i.price));  <span class="c">// [ 25, 40 ]</span></code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>Comparison functions:</strong> <code>Array.prototype.sort(compareFn)</code> in JavaScript, <code>Comparator</code> in Java and the <code>key=</code> function in Python's <code>sorted</code>. The sorting algorithm stays the same; the ordering is plugged in.</li>
+          <li><strong>Passport.js:</strong> each login method is a strategy registered with <code>passport.use(new LocalStrategy(...))</code>, and routes call <code>passport.authenticate('local')</code> without knowing how it works.</li>
+          <li><strong>Java's <code>ThreadPoolExecutor</code>:</strong> what happens to a rejected task is a <code>RejectedExecutionHandler</code> such as <code>AbortPolicy</code>, <code>CallerRunsPolicy</code> or <code>DiscardPolicy</code>.</li>
+          <li><strong>Layout managers in Java AWT and Swing:</strong> a container hands layout to a <code>FlowLayout</code>, <code>BorderLayout</code> or <code>GridLayout</code>.</li>
+          <li><strong>Retry and backoff policies</strong> in HTTP clients and SDKs, such as the <code>retryStrategy</code> option in the AWS SDK for JavaScript v3.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>A new variant is a new class or function; the context doesn't change.</li>
+              <li>Each algorithm can be tested alone.</li>
+              <li>Composition replaces a conditional.</li>
+              <li>The choice can change at runtime.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li>The client has to understand the strategies well enough to choose one.</li>
+              <li>One interface must suit every strategy, so some receive data they don't use.</li>
+              <li>For two variants that never change, a plain <code>if</code> is simpler.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Strategy vs <a href="../state/">State</a></h3>
+        <p>Same structure: a context delegating to an interchangeable object. A strategy is chosen from outside, by the client, and strategies don't know about each other. States switch themselves as the context handles requests, and each state knows which one comes next.</p>
+        <p class="tell"><b>Tell-tale sign:</b> who calls the setter? If it's the client, it's Strategy. If the delegate replaces itself, it's State.</p>
+      </article>
+      <article>
+        <h3>Strategy vs <a href="../template-method/">Template Method</a></h3>
+        <p>Both let you vary part of an algorithm. Template Method uses inheritance: a base class fixes the steps and subclasses fill some in, so the choice is made when you pick the class. Strategy uses composition: the whole algorithm is a separate object that can be swapped at runtime.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is the variation a subclass overriding a step, or an object handed in? Subclass means Template Method; field or parameter means Strategy.</p>
+      </article>
+      <article>
+        <h3>Strategy vs <a href="../command/">Command</a></h3>
+        <p>Both wrap behaviour in an object. A command is a request to carry out, often with its receiver and arguments bound in, so it can be queued, logged or undone. A strategy is a way of doing a job the context already owns, and the context calls it whenever it needs that job done.</p>
+        <p class="tell"><b>Tell-tale sign:</b> a command says <em>what</em> to do and is often stored for later. A strategy says <em>how</em> to do something and is called by its context.</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Strategy + <a href="../flyweight/">Flyweight</a>:</strong> strategies without fields can be shared, so one comparator serves every sort. <strong>Strategy + <a href="../factory-method/">Factory Method</a>:</strong> a factory turns a setting such as <code>"rush-hour"</code> into the right strategy object. <strong>Strategy + <a href="../decorator/">Decorator</a>:</strong> wrap a strategy to add caching or logging, since both share one interface.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../behavioral/">See all eleven behavioral patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars,seg}=DP;
+
+/* A single arrow from a to b that can be re-pointed; keeps its label with it */
+function pointer(d,a,label){
+  let line=null,text=null,to=null;
+  return k=>{
+    if(line){line.remove();if(text)text.remove();delete d.edges[a+'>'+to]}
+    to=k;line=d.edge(a,k,{label});
+    text=label?d.gE.lastElementChild:null;
+  };
+}
+
+/* ---------- Hero: route planner with swappable strategies ---------- */
+const S=[
+  {k:'drive',name:'Driving',cls:'DrivingStrategy',x:70,min:[14,39]},
+  {k:'bike',name:'Cycling',cls:'CyclingStrategy',x:196,min:[22,22]},
+  {k:'walk',name:'Walking',cls:'WalkingStrategy',x:324,min:[58,58]},
+  {k:'bus',name:'Transit',cls:'TransitStrategy',x:450,min:[27,33]}
+];
+const hero=new Diagram($('#hd'),$('#hlog'));
+mk('rect',{x:6,y:236,width:508,height:150,rx:'8',class:'frame'},hero.gE);
+const cap=mk('text',{x:16,y:376,class:'ft'},hero.gE);cap.textContent='each implements RouteStrategy';
+hero.node('cl',{x:260,y:36,w:130,label:'Client'});
+hero.node('nav',{x:260,y:140,w:200,label:'RoutePlanner',sub:'strategy = Driving',hub:1});
+hero.edge('cl','nav',{arrow:'both'});
+for(const s of S)hero.node(s.k,{x:s.x,y:316,w:116,label:s.name,sub:'not run yet'});
+const point=pointer(hero,'nav','');
+let hi=0,rush=false;
+function show(){
+  S.forEach((s,i)=>hero.cls(s.k,'ghost',i!==hi));
+  hero.sub('nav','strategy = '+S[hi].name);
+  point(S[hi].k);
+  bars($('#hbars'),S.map((s,i)=>({label:`${s.cls}: minutes`,val:s.min[+rush],on:i===hi})),60);
+}
+const hb=S.map((s,i)=>$('#hs'+i));
+hb.forEach((b,i)=>b.addEventListener('click',()=>{
+  if(i===hi)return;
+  seg(hb,b);
+  hero.run(async()=>{
+    await hero.send('cl','nav','setStrategy()');
+    hi=i;show();
+    hero.log(`Client plugged in ${S[i].cls}. RoutePlanner's code didn't change; it just holds a different object.`);
+  });
+}));
+$('#hgo').addEventListener('click',()=>{
+  hero.run(async()=>{
+    const s=S[hi],m=s.min[+rush];
+    await hero.send('cl','nav','route(A, B)');
+    await hero.send('nav',s.k,'buildRoute()');
+    hero.sub(s.k,m+' min');
+    await hero.send(s.k,'nav',m+' min');
+    await hero.send('nav','cl','route');
+    const best=S.reduce((a,b)=>b.min[+rush]<a.min[+rush]?b:a);
+    hero.log(`RoutePlanner called buildRoute() on ${s.cls} and got ${m} min${rush?' in rush hour':''}. `+
+      (best===s?'That is the fastest option right now.':`The client could switch to ${best.name} (${best.min[+rush]} min) without changing RoutePlanner.`));
+  });
+});
+$('#hrush').addEventListener('change',e=>{
+  rush=e.target.checked;
+  for(const s of S)hero.sub(s.k,'not run yet');
+  show();
+  hero.log(rush?'Rush hour changes what each strategy returns, not the code that calls them. Plan the route again.':'Traffic is back to normal. Plan the route again.');
+});
+show();
+
+/* ---------- Real Array.prototype.sort with comparison strategies ---------- */
+const TASKS=[
+  {t:'Write release notes',p:2,d:14},
+  {t:'Fix login bug',p:1,d:12},
+  {t:'Update dependencies',p:3,d:20},
+  {t:'Review pull request',p:1,d:13},
+  {t:'Plan the sprint',p:2,d:11},
+  {t:'Book a venue',p:3,d:18}
+];
+const CMP=[
+  {k:'byTitle',f:(a,b)=>a.t.localeCompare(b.t),what:'title'},
+  {k:'byPriority',f:(a,b)=>a.p-b.p,what:'priority'},
+  {k:'byDue',f:(a,b)=>a.d-b.d,what:'due date'}
+];
+let tasks=TASKS.slice();
+const sd=new Diagram($('#sd'),$('#slog'));
+sd.node('arr',{x:130,y:150,w:200,label:'tasks.sort()',sub:"engine's own algorithm",hub:1});
+CMP.forEach((c,i)=>sd.node(c.k,{x:400,y:60+i*90,w:180,label:c.k,sub:'(a, b) => number',cls:'ghost'}));
+const sPoint=pointer(sd,'arr','compareFn');
+function table(){
+  const tb=$('#stab');tb.replaceChildren();
+  for(const r of tasks){
+    const tr=document.createElement('tr');
+    for(const v of [r.t,'P'+r.p,'Mar '+r.d]){const td=document.createElement('td');td.textContent=v;tr.append(td)}
+    tb.append(tr);
+  }
+}
+const sb=CMP.map((c,i)=>$('#ss'+i));
+let busy=false;
+sb.forEach((b,i)=>b.addEventListener('click',()=>{
+  if(busy)return;busy=true;
+  seg(sb,b);
+  const c=CMP[i];
+  CMP.forEach((x,j)=>sd.cls(x.k,'ghost',j!==i));
+  sPoint(c.k);
+  $('#scode').textContent=`tasks.sort(${c.k})`;
+  let calls=0;
+  tasks.sort((a,b)=>{calls++;return c.f(a,b)});
+  let ties=false;
+  for(let j=1;j<tasks.length;j++)if(c.f(tasks[j-1],tasks[j])===0)ties=true;
+  sd.run(async()=>{
+    for(let n=0;n<2;n++){await sd.send('arr',c.k,'compare(a, b)');await sd.send(c.k,'arr',n?'+1':'−1')}
+    table();
+    sd.log(`sort() called ${c.k} ${calls} times and reordered the tasks by ${c.what}. `+
+      (ties?'Tasks that compare equal kept their previous order, because sort() is stable.':'It never looked inside a task itself.'));
+    busy=false;
+  });
+}));
+table();
+}
+</script>
+</body>
+</html>

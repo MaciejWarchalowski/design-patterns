@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory Method pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Factory Method pattern: watch a base class call an overridden createTransport(), compare a switch on a type code with subclassing when you add a new product, code in TypeScript and Java, and how it differs from Abstract Factory, Template Method and Prototype.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="factory-method">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: the base class calls a method that a subclass overrides -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 375" role="img" aria-label="Logistics has a planDelivery method that calls createTransport. Three subclasses, RoadLogistics, SeaLogistics and AirLogistics, override it to create a Truck, a Ship or a Plane. Logistics then uses the result through the Transport interface."></svg>
+      <figcaption>Click a subclass. The code that runs is the base class's <code>planDelivery()</code>; only the call to <code>createTransport()</code> lands in the subclass.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../creational/">Creational pattern</a></p>
+      <h1>Factory Method</h1>
+      <p class="lede">Put object creation in a method of its own and let subclasses override it. The base class keeps the real logic and works with whatever object the subclass decides to create.</p>
+      <p class="small" style="margin-bottom:0"><strong>Plan a delivery with:</strong></p>
+      <div class="ctl">
+        <button id="hk1" type="button" data-k="road">RoadLogistics</button>
+        <button id="hk2" type="button" data-k="sea">SeaLogistics</button>
+        <button id="hk3" type="button" data-k="air">AirLogistics</button>
+      </div>
+      <p class="small">Call path: <code id="htrace">pick a subclass</code></p>
+      <ul class="log" id="hlog"><li>Click a subclass in the diagram, or use the buttons above.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>The base class does the work; subclasses choose what to create</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>A class holds real logic, such as planning a delivery or opening a document, and that logic needs to create an object. But which class to create depends on the application or the situation. Writing <code>new Truck()</code> ties the logic to trucks. Switching on a type code works until the next kind arrives, and then every switch must be edited.</p>
+        <h3>The fix</h3>
+        <p>Move creation into its own method, the <em>factory method</em>, that returns the product's interface. The base class, called the <em>creator</em>, calls it wherever it needs a product. Each subclass overrides it to return a particular class. The creator's logic is written once and works with any product. Two common variants: the creator supplies a sensible default that subclasses may override, or the factory method takes a parameter naming the kind to create.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Product</dt><dd>The interface the creator's logic relies on, e.g. <code>Transport</code>.</dd>
+          <dt>ConcreteProduct</dt><dd>An implementation, e.g. <code>Ship</code>.</dd>
+          <dt>Creator</dt><dd>Declares the factory method and contains the logic that calls it.</dd>
+          <dt>ConcreteCreator</dt><dd>Overrides the factory method to return one concrete product.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>A class can't know in advance which class of object it must create.</li>
+          <li>A class wants its subclasses to decide what it creates.</li>
+          <li>You want to give users of a framework a hook to replace one of its internal objects.</li>
+          <li>Two class hierarchies run in parallel, such as collections and their iterators.</li>
+        </ul>
+        <p class="mute">The GoF book's own example is an application framework. Its <code>Application</code> class knows when a new document is needed but not what kind, so it calls a factory method that a drawing application, for example, overrides to return a drawing document.</p>
+      </div>
+      <figure>
+        <div class="ctl" style="margin-top:0">
+          <div class="seg" role="group" aria-label="How Logistics picks a transport">
+            <button id="xm1" type="button" aria-pressed="true">Switch on a type</button>
+            <button id="xm2" type="button" aria-pressed="false">Factory method</button>
+          </div>
+        </div>
+        <svg id="xd" class="dg" viewBox="0 0 520 340" role="img" aria-label="Logistics creating Truck, Ship and Plane, either directly from a switch statement or through one subclass per transport. A Drone option can be added."></svg>
+        <div class="ctl">
+          <button id="xadd" type="button" class="go">Add a Drone option</button>
+          <button id="xreset" type="button">Reset</button>
+        </div>
+        <div class="code"><header><span id="xct">Logistics.ts</span></header><pre id="xcode"></pre></div>
+        <div class="bars" id="xbars"></div>
+        <figcaption>Try it: add drones in each mode and see which existing code had to be opened. The cost is honest both ways: the factory method edits nothing, but adds two classes instead of one.</figcaption>
+        <ul class="log" id="xlog"><li>Press Add a Drone option.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Factory Method examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="fc1">Logistics · TypeScript</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="fc2">Iterator · Java</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="fc1"><code><span class="c">// Product interface: all the creator's own code relies on</span>
+interface Transport {
+  deliver(cargo: string): string;
+}
+class Truck implements Transport {
+  deliver(cargo: string) { return `${cargo} by road`; }
+}
+class Ship implements Transport {
+  deliver(cargo: string) { return `${cargo} by sea`; }
+}
+
+<span class="c">// Creator: real business logic that needs a Transport</span>
+abstract class Logistics {
+  <span class="c">// The factory method. Subclasses decide which class to create.</span>
+  protected abstract createTransport(): Transport;
+
+  planDelivery(cargo: string): string {
+    const transport = this.createTransport();   <span class="c">// no `new Truck()` here</span>
+    return `Booked: ${transport.deliver(cargo)}`;
+  }
+}
+
+<span class="c">// Concrete creators override only the factory method</span>
+class RoadLogistics extends Logistics {
+  protected createTransport(): Transport { return new Truck(); }
+}
+class SeaLogistics extends Logistics {
+  protected createTransport(): Transport { return new Ship(); }
+}
+
+<span class="c">// Adding a way to ship touches no existing class</span>
+class Plane implements Transport {
+  deliver(cargo: string) { return `${cargo} by air`; }
+}
+class AirLogistics extends Logistics {
+  protected createTransport(): Transport { return new Plane(); }
+}
+
+function book(l: Logistics) {
+  console.log(l.planDelivery("20 pallets"));
+}
+book(new RoadLogistics());   <span class="c">// Booked: 20 pallets by road</span>
+book(new SeaLogistics());    <span class="c">// Booked: 20 pallets by sea</span>
+book(new AirLogistics());    <span class="c">// Booked: 20 pallets by air</span></code></pre>
+<pre id="fc2" hidden><code>import java.util.Iterator;
+import java.util.NoSuchElementException;
+
+<span class="c">// Iterable.iterator() is a factory method: each collection</span>
+<span class="c">// decides which Iterator class to create for itself.</span>
+final class Countdown implements Iterable&lt;Integer&gt; {
+    private final int from;
+    Countdown(int from) { this.from = from; }
+
+    @Override
+    public Iterator&lt;Integer&gt; iterator() {          <span class="c">// the factory method</span>
+        return new Iterator&lt;&gt;() {
+            private int next = from;
+            @Override public boolean hasNext() { return next &gt;= 0; }
+            @Override public Integer next() {
+                if (next &lt; 0) throw new NoSuchElementException();
+                return next--;
+            }
+        };
+    }
+}
+
+<span class="c">// for-each calls iterator() and never learns the concrete class:</span>
+<span class="c">//   for (int n : new Countdown(3)) System.out.print(n + " ");   // 3 2 1 0</span>
+<span class="c">// ArrayList, HashSet and TreeMap's keySet() each return their own Iterator.</span></code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>Java's <code>Iterable.iterator()</code></strong> and JavaScript's <code>[Symbol.iterator]()</code>: each collection creates its own kind of iterator, and loops use only the interface.</li>
+          <li><strong><code>java.net.URLStreamHandler.openConnection()</code>:</strong> each protocol's handler subclass returns its own <code>URLConnection</code>.</li>
+          <li><strong>Swing's <code>JTable.createDefaultDataModel()</code></strong> and its other <code>createDefault…()</code> methods, which subclasses can override.</li>
+          <li><strong>Django's class-based views:</strong> override <code>get_form_class()</code> to change which form the generic view creates.</li>
+          <li><strong>Not the GoF pattern:</strong> static factories such as <code>List.of()</code> or <code>Calendar.getInstance()</code> are often called factory methods, but nothing is overridden.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>The creator's logic never names a concrete product.</li>
+              <li>A new product means a new subclass, not an edit.</li>
+              <li>A simple, well-known hook for frameworks.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>Subclassing just to change one class.</strong> Each product needs its own creator subclass.</li>
+              <li>It only works where you control the class hierarchy.</li>
+              <li>With first-class functions, passing a factory function in is often simpler.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Factory Method vs <a href="../abstract-factory/">Abstract Factory</a></h3>
+        <p>A factory method is one overridable method inside a class that does other work, so the choice of product is fixed by which subclass you instantiate. An abstract factory is a separate object whose only job is creating a family of products, and you choose it by passing a different instance.</p>
+        <p class="tell"><b>Tell-tale sign:</b> creation through inheritance (Factory Method) or through a collaborator you hand in (Abstract Factory)?</p>
+      </article>
+      <article>
+        <h3>Factory Method vs <a href="../template-method/">Template Method</a></h3>
+        <p>They often appear in the same class: <code>planDelivery()</code> is a template method, and <code>createTransport()</code> is one of its steps. A template method's steps can do any kind of work; a factory method is the special case of a step whose job is to create an object.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the overridden step return a newly created object? Then it's a factory method.</p>
+      </article>
+      <article>
+        <h3>Factory Method vs <a href="../prototype/">Prototype</a></h3>
+        <p>Both let code create objects without naming their class. A factory method needs a creator subclass for every product. Prototype needs none: you configure an instance and clone it, so new kinds can even appear at runtime. In exchange, each class must implement a correct copy.</p>
+        <p class="tell"><b>Tell-tale sign:</b> new kinds known at compile time favour subclasses; kinds assembled at runtime favour cloning.</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Factory Method + <a href="../template-method/">Template Method</a>:</strong> factory methods are usually called from template methods. <strong>+ <a href="../abstract-factory/">Abstract Factory</a>:</strong> concrete factories are often a set of factory methods. <strong>+ <a href="../iterator/">Iterator</a>:</strong> collections use a factory method to create the right iterator.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../creational/">See all five creational patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,Diagram,bars,seg}=DP;
+
+/* ---------- Hero: the inherited method calls the overridden one ---------- */
+const KIND={
+  road:{cls:'RoadLogistics',p:'Truck',x:90},
+  sea:{cls:'SeaLogistics',p:'Ship',x:260},
+  air:{cls:'AirLogistics',p:'Plane',x:430}
+};
+const hsvg=$('#hd');
+const hd=new Diagram(hsvg,$('#hlog'));
+hd.node('cl',{x:70,y:55,w:110,label:'Client'});
+hd.node('L',{x:255,y:55,w:200,label:'Logistics',sub:'planDelivery()',hub:1});
+hd.node('T',{x:448,y:55,w:124,label:'Transport',sub:'interface',cls:'end'});
+hd.edge('cl','L');hd.edge('L','T');
+for(const k in KIND){
+  const K=KIND[k];
+  const g=hd.node('c_'+k,{x:K.x,y:190,w:150,label:K.cls,sub:'createTransport()'});
+  g.setAttribute('tabindex','0');g.setAttribute('role','button');
+  g.setAttribute('aria-label','Plan a delivery with '+K.cls);g.dataset.k=k;
+  hd.edge('c_'+k,'L',{dash:1,label:k==='sea'?'extends':''});
+  hd.node('p_'+k,{x:K.x,y:320,w:130,label:K.p,sub:'a Transport'});
+  hd.edge('c_'+k,'p_'+k,{label:'new'});
+}
+
+function plan(k){
+  const K=KIND[k];
+  $('#htrace').textContent=`new ${K.cls}().planDelivery() → this.createTransport() → ${K.cls}.createTransport() → new ${K.p}() → transport.deliver()`;
+  hd.run(async()=>{
+    for(const kk in KIND){hd.cls('c_'+kk,'acc',false);hd.cls('p_'+kk,'acc',false)}
+    hd.sub('T','interface');
+    await hd.send('cl','L','planDelivery()');
+    hd.sub('L','this is a '+K.cls);
+    await hd.send('L','c_'+k,'createTransport()');
+    hd.cls('c_'+k,'acc',true);
+    await hd.send('c_'+k,'p_'+k,'new '+K.p+'()');
+    hd.cls('p_'+k,'acc',true);
+    await hd.send('c_'+k,'L','returns '+K.p);
+    await hd.send('L','T','deliver()');
+    hd.sub('T','= '+K.p);
+    hd.log(`planDelivery() is written once, in Logistics. It called createTransport(); ${K.cls} answered with a ${K.p}, and Logistics used it only as a Transport.`);
+  });
+}
+hsvg.addEventListener('click',e=>{const g=e.target.closest('[data-k]');if(g)plan(g.dataset.k)});
+hsvg.addEventListener('keydown',e=>{const g=e.target.closest('[data-k]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();plan(g.dataset.k)}});
+for(const id of ['#hk1','#hk2','#hk3']){const b=$(id);b.addEventListener('click',()=>plan(b.dataset.k))}
+
+/* ---------- Second figure: a switch on a type code vs a factory method ---------- */
+const xd=new Diagram($('#xd'),$('#xlog'));
+const XK=[['road','Road','Truck'],['sea','Sea','Ship'],['air','Air','Plane'],['drone','Drone','Drone']];
+let xm='switch',added=false;
+
+function xDraw(){
+  xd.clear();
+  if(xm==='switch'){
+    xd.node('L',{x:260,y:60,w:250,label:'Logistics',sub:added?'switch (mode): edited':'switch (mode) { … }',hub:1,cls:added?'acc':''});
+    XK.forEach(([k,,P],i)=>{
+      const on=k!=='drone'||added;
+      xd.node('p_'+k,{x:75+i*123,y:215,w:110,label:P,cls:on?'':'ghost'});
+      if(on)xd.edge('L','p_'+k,{label:'new'});
+    });
+  }else{
+    xd.node('L',{x:260,y:50,w:230,label:'Logistics',sub:'createTransport()',hub:1});
+    XK.forEach(([k,S,P],i)=>{
+      const on=k!=='drone'||added;
+      xd.node('c_'+k,{x:75+i*123,y:170,w:110,label:S,sub:'…Logistics',cls:on?'':'ghost'});
+      xd.node('p_'+k,{x:75+i*123,y:290,w:110,label:P,cls:on?'':'ghost'});
+      if(on){xd.edge('c_'+k,'L',{dash:1});xd.edge('c_'+k,'p_'+k,{label:'new'})}
+    });
+  }
+  xCode();
+}
+function xCode(){
+  if(xm==='switch'){
+    $('#xct').textContent='Logistics.ts · '+(added?'edited in two places':'existing code');
+    $('#xcode').textContent=[
+      'class Logistics {',
+      '  planDelivery(mode: Mode, cargo: string) {',
+      '    let t: Transport;',
+      '    switch (mode) {',
+      '      case "road":  t = new Truck(); break;',
+      '      case "sea":   t = new Ship();  break;',
+      '      case "air":   t = new Plane(); break;',
+      ...(added?['      case "drone": t = new Drone(); break;   // edited']:[]),
+      '    }',
+      '    return t.deliver(cargo);',
+      '  }',
+      '  estimateCost(mode: Mode) {',
+      '    switch (mode) { /* road, sea, air' + (added?', drone  // edited too':'') + ' */ }',
+      '  }',
+      '}'
+    ].join('\n');
+  }else{
+    $('#xct').textContent=added?'DroneLogistics.ts · new file':'Logistics.ts · existing code';
+    $('#xcode').textContent=added?[
+      '// Logistics.ts was not opened.',
+      'class Drone implements Transport {',
+      '  deliver(cargo: string) { return `${cargo} by drone`; }',
+      '}',
+      'class DroneLogistics extends Logistics {',
+      '  protected createTransport() { return new Drone(); }',
+      '}'
+    ].join('\n'):[
+      'abstract class Logistics {',
+      '  protected abstract createTransport(): Transport;',
+      '  planDelivery(cargo: string) {',
+      '    return this.createTransport().deliver(cargo);',
+      '  }',
+      '}',
+      'class RoadLogistics extends Logistics {',
+      '  protected createTransport() { return new Truck(); }',
+      '}',
+      '// SeaLogistics and AirLogistics look the same'
+    ].join('\n');
+  }
+  const s=xm==='switch';
+  bars($('#xbars'),[
+    {label:'Switch: existing classes you must edit to add Drone',val:1,on:s},
+    {label:'Switch: new classes',val:1,on:s},
+    {label:'Factory method: existing classes you must edit',val:0,on:!s},
+    {label:'Factory method: new classes',val:2,on:!s}
+  ],2);
+}
+$('#xadd').addEventListener('click',()=>{
+  if(added){xd.log('Drone is already there. Press Reset to try again, or switch modes.');return}
+  added=true;
+  const m=xm;
+  xd.run(async()=>{
+    xDraw();
+    if(m==='switch'){
+      xd.flash('L');
+      await xd.send('L','p_drone','new Drone()');
+      xd.log('To add drones you opened Logistics: one more case in planDelivery(), and again in estimateCost() and every other switch on mode. Logistics now depends on Drone too.');
+    }else{
+      await xd.send('c_drone','L','extends');
+      await xd.send('c_drone','p_drone','new Drone()');
+      xd.log('You added DroneLogistics and Drone. Logistics was never opened, so code that already works with it cannot break.');
+    }
+  });
+});
+$('#xreset').addEventListener('click',()=>{added=false;xd.run(async()=>{xDraw();xd.log('Back to road, sea and air.')})});
+const xb=[$('#xm1'),$('#xm2')];
+function xMode(m){
+  xm=m;added=false;seg(xb,m==='switch'?xb[0]:xb[1]);
+  xd.run(async()=>{
+    xDraw();
+    xd.log(m==='switch'
+      ?'Logistics creates every transport itself, choosing with a switch on a mode string.'
+      :'Logistics calls createTransport(); one small subclass per transport answers it.');
+  });
+}
+xb[0].addEventListener('click',()=>xMode('switch'));
+xb[1].addEventListener('click',()=>xMode('fm'));
+xDraw();
+}
+</script>
+</body>
+</html>

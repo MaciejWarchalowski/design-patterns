@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Prototype pattern: clone game units from a registry, watch a shallow copy share nested state by mistake, define new prototypes at runtime in a drawing tool, code in TypeScript and JavaScript, and how it differs from Factory Method, Abstract Factory and Memento.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="prototype">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: clone from a registry; shallow vs deep -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 375" role="img" aria-label="A game asks a registry for a unit. The registry clones a prototype. Each clone points either at the prototype's own Gear object (shallow copy) or at its own copy of it (deep copy)."></svg>
+      <figcaption>Clone a unit, then edit the clone. Arrows show which Gear object each unit really points at. Click a clone to select it.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../creational/">Creational pattern</a></p>
+      <h1>Prototype</h1>
+      <p class="lede">Make new objects by copying an existing, fully configured one. The code that asks for a copy doesn't need to know the object's class, and new kinds can be added at runtime just by registering another instance.</p>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Prototype">
+          <button id="hp1" type="button" data-p="archer" aria-pressed="true">Archer</button>
+          <button id="hp2" type="button" data-p="knight" aria-pressed="false">Knight</button>
+          <button id="hp3" type="button" data-p="healer" aria-pressed="false">Healer</button>
+        </div>
+        <div class="seg" role="group" aria-label="Copy depth">
+          <button id="hm1" type="button" aria-pressed="true">Shallow copy</button>
+          <button id="hm2" type="button" aria-pressed="false">Deep copy</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <button id="hclone" type="button" class="go">Clone</button>
+        <button id="hhp" type="button">Edit clone's hp</button>
+        <button id="hgear" type="button">Upgrade clone's gear</button>
+        <button id="hreset" type="button">Reset</button>
+      </div>
+      <div class="bars" id="hbars"></div>
+      <ul class="log" id="hlog"><li>Press Clone. Then edit the clone's hp, and upgrade its gear.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>New objects are copies of a ready-made one</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>Code must create objects whose class or setup it can't know in advance. The kinds may be defined at runtime, such as shapes a user saves or units loaded from data files. Building one from scratch may be slow. Or the kinds may differ only in their field values, so a class or a factory for each would be pure overhead.</p>
+        <h3>The fix</h3>
+        <p>Give objects a <code>clone()</code> operation. Keep a few configured instances, the <em>prototypes</em>, often in a registry keyed by name. To make a new object, ask a prototype to copy itself, then adjust the copy. The client never names a class, and a new kind is simply another registered instance.</p>
+        <p>The hard part is the copy. A <em>shallow</em> copy duplicates the object's fields but shares whatever they point to. A <em>deep</em> copy duplicates those nested objects too. Sharing immutable data is fine and cheap; sharing mutable data is the bug the demo above shows. Circular references make deep copies harder.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Prototype</dt><dd>Declares <code>clone()</code>.</dd>
+          <dt>ConcretePrototype</dt><dd>Copies itself, and decides what is shared and what is duplicated.</dd>
+          <dt>Registry</dt><dd>Optional. Stores prototypes by key so clients can ask for them by name.</dd>
+          <dt>Client</dt><dd>Gets new objects by asking a prototype to clone itself.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>The classes to create are chosen at runtime, for example loaded dynamically.</li>
+          <li>You want to avoid a hierarchy of factories that mirrors the hierarchy of products.</li>
+          <li>Objects come in a few fixed combinations of state, and copying one is easier than setting one up.</li>
+          <li>Creating an object is expensive compared with copying it.</li>
+        </ul>
+        <p class="mute">The GoF book's own example is a music score editor built on a general drawing framework. Instead of one tool subclass per symbol, a single <code>GraphicTool</code> is given a prototype, such as a whole note or a staff, and adds a clone of it to the score each time it is used. The demo on the right works the same way.</p>
+      </div>
+      <figure>
+        <svg id="gd" class="dg" viewBox="0 0 520 380" role="img" aria-label="A palette of prototype shapes on the left, one GraphicTool in the middle, and a canvas on the right. Clicking a palette item clones it onto the canvas."></svg>
+        <div class="demo">
+          <label>Shape<select id="gs"><option value="box">Box</option><option value="pill">Pill</option><option value="circle">Circle</option></select></label>
+          <label>Size<select id="gz"><option value="0">Small</option><option value="1" selected>Medium</option><option value="2">Large</option></select></label>
+          <label class="chk"><input id="gf" type="checkbox"> Filled</label>
+          <label>Label<input id="gt" type="text" maxlength="10" value="Check"></label>
+          <button id="gadd" type="button" class="go">Add to palette</button>
+        </div>
+        <div class="bars" id="gbars"></div>
+        <figcaption>Try it: click a palette item to stamp copies onto the canvas. Then design a shape of your own and add it to the palette. No new class is written; the one tool just gets another prototype.</figcaption>
+        <ul class="log" id="glog"><li>Click a shape in the palette.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Prototype examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="pc1">Registry · TypeScript</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="pc2">Built-ins · JavaScript</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="pc1"><code>interface Gear { weapon: string; level: number; }
+
+class Unit {
+  constructor(public name: string, public hp: number, public gear: Gear) {}
+
+  <span class="c">// Deep copy: the clone gets its own Gear object</span>
+  clone(): Unit {
+    return new Unit(this.name, this.hp, { ...this.gear });
+  }
+
+  <span class="c">// Shallow copy: top-level fields are copied, but `gear` is shared</span>
+  shallowClone(): Unit {
+    return Object.assign(Object.create(Unit.prototype), this);
+  }
+}
+
+<span class="c">// Registry: clients ask for a unit by key and never name a class</span>
+class UnitRegistry {
+  private prototypes = new Map&lt;string, Unit&gt;();
+  register(key: string, proto: Unit) { this.prototypes.set(key, proto); }
+  spawn(key: string): Unit {
+    const proto = this.prototypes.get(key);
+    if (!proto) throw new Error(`No prototype called "${key}"`);
+    return proto.clone();
+  }
+}
+
+const units = new UnitRegistry();
+units.register("archer", new Unit("Archer", 40, { weapon: "Bow", level: 0 }));
+
+<span class="c">// A new kind of unit at runtime: configure an object, register it. No new class.</span>
+const veteran = units.spawn("archer");
+veteran.hp = 60;
+veteran.gear.level = 2;
+units.register("veteran", veteran);
+
+const a = units.spawn("veteran");
+a.gear.level++;
+console.log(veteran.gear.level, a.gear.level);   <span class="c">// 2 3: nothing shared</span>
+
+const b = veteran.shallowClone();
+b.gear.level = 9;
+console.log(veteran.gear.level);                 <span class="c">// 9: the shallow copy shared gear</span></code></pre>
+<pre id="pc2" hidden><code><span class="c">// &lt;template id="row"&gt;&lt;li&gt;&lt;b class="name"&gt;&lt;/b&gt; &lt;span class="hp"&gt;&lt;/span&gt;&lt;/li&gt;&lt;/template&gt;</span>
+const rowPrototype = document.querySelector("#row").content;
+
+function addUnit(list, unit) {
+  const row = rowPrototype.cloneNode(true);     <span class="c">// true = deep: copy all descendants</span>
+  row.querySelector(".name").textContent = unit.name;
+  row.querySelector(".hp").textContent = unit.hp;
+  list.append(row);
+}
+
+<span class="c">// structuredClone: a built-in deep copy of plain data, cycles included</span>
+const original = { name: "Archer", gear: { weapon: "Bow", level: 0 } };
+const copy = structuredClone(original);
+copy.gear.level = 3;
+console.log(original.gear.level);               <span class="c">// 0</span>
+
+<span class="c">// ...but class instances come back as plain objects, without methods</span>
+class Unit {
+  constructor(name) { this.name = name; }
+  greet() { return `I am ${this.name}`; }
+}
+const u = structuredClone(new Unit("Knight"));
+console.log(u instanceof Unit, typeof u.greet); <span class="c">// false "undefined"</span>
+
+<span class="c">// Object.create delegates instead of copying: later changes show through</span>
+const base = { hp: 40 };
+const child = Object.create(base);
+base.hp = 50;
+console.log(child.hp);                          <span class="c">// 50</span></code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>The DOM:</strong> <code>node.cloneNode(deep)</code>, and <code>&lt;template&gt;</code> content cloned once per row or card.</li>
+          <li><strong><code>structuredClone()</code></strong> in browsers and Node: a built-in deep copy for plain data. It drops class prototypes, so methods are lost.</li>
+          <li><strong>Unity's <code>Instantiate(prefab)</code></strong> creates game objects by copying a configured prefab.</li>
+          <li><strong>Java's <code>Object.clone()</code></strong> and <code>Cloneable</code>. They are widely considered awkward; copy constructors or copy factory methods are usually preferred.</li>
+          <li><strong>Python's <code>copy.copy()</code> and <code>copy.deepcopy()</code></strong>, the shallow and deep versions side by side.</li>
+          <li><strong>JavaScript's object model</strong> is named after the idea, but <code>Object.create(proto)</code> makes an object that <em>delegates</em> to the prototype rather than copying it.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>Add and remove kinds of object at runtime.</li>
+              <li>Fewer classes: no factory per product.</li>
+              <li>Cheap when construction is expensive.</li>
+              <li>Clients never name concrete classes.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>Shallow copies that share mutable state.</strong> Decide field by field.</li>
+              <li>Every class must implement copying, including classes you don't own.</li>
+              <li>Circular references, and fields that must be unique per copy, such as ids.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Prototype vs <a href="../factory-method/">Factory Method</a></h3>
+        <p>A factory method needs a creator subclass for each product. Prototype needs no subclassing at all, because the "which kind?" decision is made by which instance you copy. The price is that every product must know how to copy itself correctly.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is the kind chosen by a subclass (Factory Method) or by an instance (Prototype)?</p>
+      </article>
+      <article>
+        <h3>Prototype vs <a href="../abstract-factory/">Abstract Factory</a></h3>
+        <p>They can compete or cooperate. A factory can keep one prototype per product kind and clone it on request, so a new family is a new set of instances rather than a new factory class.</p>
+        <p class="tell"><b>Tell-tale sign:</b> a factory whose create methods are all <code>return this.proto.clone()</code> is both.</p>
+      </article>
+      <article>
+        <h3>Prototype vs <a href="../memento/">Memento</a></h3>
+        <p>Both copy an object's state. A memento keeps the copy so the <em>same</em> object can be restored to it later. A prototype's copy becomes a new, independent object with a life of its own.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the copy go back into the original, or out into the world?</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Prototype + <a href="../composite/">Composite</a> and <a href="../decorator/">Decorator</a>:</strong> designs built from many small composed objects benefit from cloning whole configured structures. <strong>+ <a href="../abstract-factory/">Abstract Factory</a>:</strong> a factory can store prototypes. <strong>+ <a href="../command/">Command</a>:</strong> a command must often be copied before it goes onto an undo history.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../creational/">See all five creational patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars,seg}=DP;
+
+/* ---------- Hero: real objects, cloned shallow or deep ---------- */
+const KINDS={archer:['Archer',40,'Bow'],knight:['Knight',80,'Sword'],healer:['Healer',30,'Staff']};
+const fresh=k=>{const [name,hp,weapon]=KINDS[k];return {name,hp,gear:{weapon,level:0}}};
+let pk='archer',mode='shallow',proto=fresh(pk),clones=[],sel=-1;
+const gearTxt=g=>`${g.weapon} +${g.level}`;
+
+const hsvg=$('#hd');
+const hd=new Diagram(hsvg,$('#hlog'));
+const hst=mk('g',{});hsvg.insertBefore(hst,hd.gN);
+mk('text',{x:25,y:148,class:'ft'},hst).textContent='Prototype';
+mk('text',{x:175,y:148,class:'ft'},hst).textContent='Clones';
+mk('text',{x:25,y:283,class:'ft'},hst).textContent='Nested Gear objects';
+const cx=i=>225+i*115;
+
+function hDraw(){
+  hd.clear();
+  hd.node('reg',{x:110,y:55,w:190,label:'Registry',sub:'archer, knight, healer'});
+  hd.node('game',{x:390,y:55,w:150,label:'Game',sub:'spawns units'});
+  hd.edge('game','reg');
+  hd.node('P',{x:90,y:185,w:130,label:proto.name,sub:'hp '+proto.hp,hub:1});
+  hd.edge('reg','P');
+  hd.node('PG',{x:90,y:320,w:130,label:'Gear',sub:gearTxt(proto.gear)});
+  hd.edge('P','PG');
+  for(let i=0;i<3;i++){
+    const c=clones[i];
+    if(!c){hd.node('C'+i,{x:cx(i),y:185,w:100,label:'empty',cls:'ghost'});continue}
+    const g=hd.node('C'+i,{x:cx(i),y:185,w:100,label:'Clone '+(i+1),sub:'hp '+c.hp,cls:i===sel?'acc':''});
+    g.setAttribute('tabindex','0');g.setAttribute('role','button');
+    g.setAttribute('aria-label','Select clone '+(i+1));g.dataset.i=i;
+    if(c.gear===proto.gear)hd.edge('C'+i,'PG',{dash:1});
+    else{hd.node('G'+i,{x:cx(i),y:320,w:100,label:'Gear',sub:gearTxt(c.gear)});hd.edge('C'+i,'G'+i)}
+  }
+  const gears=new Set([proto.gear,...clones.map(c=>c.gear)]).size;
+  const sharing=1+clones.filter(c=>c.gear===proto.gear).length;
+  bars($('#hbars'),[
+    {label:'Units, including the prototype',val:1+clones.length},
+    {label:'Gear objects in memory',val:gears},
+    {label:"Units sharing the prototype's Gear",val:sharing,on:sharing>1}
+  ],4);
+}
+function reset(msg){
+  proto=fresh(pk);clones=[];sel=-1;
+  hd.run(async()=>{hDraw();if(msg)hd.log(msg)});
+}
+$('#hclone').addEventListener('click',()=>{
+  if(clones.length>=3){hd.log('Three clones are enough to see the effect. Press Reset to start again.');return}
+  const m=mode;
+  hd.run(async()=>{
+    await hd.send('game','reg',`spawn("${pk}")`);
+    await hd.send('reg','P','clone()');
+    const c=m==='deep'?structuredClone(proto):{...proto};
+    clones.push(c);sel=clones.length-1;
+    hDraw();
+    const i=sel;
+    if(c.gear===proto.gear){
+      await hd.send('C'+i,'PG','same Gear');
+      hd.log(`Clone ${i+1} copied the ${proto.name}'s fields with {...proto}. The gear field holds a reference, so the clone points at the prototype's own Gear object.`);
+    }else{
+      await hd.send('C'+i,'G'+i,'own Gear');
+      hd.log(`Clone ${i+1} is a deep copy made with structuredClone(). It got its own Gear object.`);
+    }
+  });
+});
+$('#hhp').addEventListener('click',()=>{
+  if(sel<0){hd.log('Clone a unit first.');return}
+  const i=sel,c=clones[i];c.hp+=15;
+  hd.run(async()=>{
+    await hd.send('game','C'+i,'hp += 15');
+    hDraw();
+    hd.log(`Clone ${i+1} now has hp ${c.hp}; the ${proto.name} prototype still has ${proto.hp}. Top-level fields are copied by shallow and deep copies alike.`);
+  });
+});
+$('#hgear').addEventListener('click',()=>{
+  if(sel<0){hd.log('Clone a unit first.');return}
+  const i=sel,c=clones[i],shared=c.gear===proto.gear;
+  c.gear.level++;
+  hd.run(async()=>{
+    await hd.send('game','C'+i,'gear.level++');
+    await hd.send('C'+i,shared?'PG':'G'+i,'+1');
+    hDraw();
+    if(shared){
+      hd.flash('P');clones.forEach((x,j)=>{if(x.gear===c.gear)hd.flash('C'+j)});
+      const others=clones.filter((x,j)=>j!==i&&x.gear===c.gear).length;
+      hd.log(`Shallow-copy bug: Clone ${i+1}'s gear is the prototype's gear. The upgrade also changed the ${proto.name} prototype${others?` and ${others} other clone${others>1?'s':''}`:''}, and every future clone will start at +${c.gear.level}.`);
+    }else{
+      hd.log(`Only Clone ${i+1}'s own Gear changed, to +${c.gear.level}. The prototype and the other clones are untouched.`);
+    }
+  });
+});
+$('#hreset').addEventListener('click',()=>reset(`Fresh ${proto.name} prototype, no clones.`));
+hsvg.addEventListener('click',e=>{const g=e.target.closest('[data-i]');if(g){sel=+g.dataset.i;hd.run(async()=>{hDraw();hd.log(`Clone ${sel+1} selected. The edit buttons now act on it.`)})}});
+hsvg.addEventListener('keydown',e=>{const g=e.target.closest('[data-i]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+const pb=[$('#hp1'),$('#hp2'),$('#hp3')];
+pb.forEach(b=>b.addEventListener('click',()=>{pk=b.dataset.p;seg(pb,b);reset(`The registry now hands out copies of the ${KINDS[pk][0]} prototype.`)}));
+const mb=[$('#hm1'),$('#hm2')];
+mb[0].addEventListener('click',()=>{mode='shallow';seg(mb,mb[0]);reset('Shallow copy: clones copy each field, so they share any object a field points to.')});
+mb[1].addEventListener('click',()=>{mode='deep';seg(mb,mb[1]);reset('Deep copy: clones also copy the objects their fields point to.')});
+hDraw();
+
+/* ---------- Second figure: one GraphicTool, many prototypes ---------- */
+const gsvg=$('#gd');
+const gd=new Diagram(gsvg,$('#glog'));
+const gst=mk('g',{});gsvg.insertBefore(gst,gd.gN);
+mk('text',{x:12,y:22,class:'ft'},gst).textContent='Palette of prototypes';
+mk('text',{x:312,y:22,class:'ft'},gst).textContent='Canvas';
+const stamps=mk('g',{});gsvg.insertBefore(stamps,gd.gP);
+const SZ=[{r:10,w:50,h:30},{r:15,w:68,h:36},{r:20,w:84,h:42}];
+const SHAPE={box:'Box',pill:'Pill',circle:'Circle'};
+const palette=[
+  {shape:'pill',size:1,fill:true,text:'Start'},
+  {shape:'box',size:1,fill:false,text:'Step'},
+  {shape:'circle',size:0,fill:true,text:''}
+];
+const SLOTS=[];for(let r=0;r<5;r++)for(let c=0;c<2;c++)SLOTS.push([362+c*92,72+r*66]);
+let next=0;
+
+function gDraw(){
+  gd.clear();
+  gd.node('cv',{x:406,y:200,w:200,h:340,label:'',cls:'end'});
+  gd.node('tool',{x:222,y:200,w:124,label:'GraphicTool',sub:'clone()',hub:1});
+  gd.edge('tool','cv');
+  palette.forEach((p,i)=>{
+    const g=gd.node('pal'+i,{x:75,y:58+i*62,w:126,h:48,label:p.text||SHAPE[p.shape],sub:`${SHAPE[p.shape]} · ${'SML'[p.size]}${p.fill?' · fill':''}`});
+    g.setAttribute('tabindex','0');g.setAttribute('role','button');
+    g.setAttribute('aria-label','Stamp a copy of '+(p.text||SHAPE[p.shape]));g.dataset.i=i;
+  });
+  bars($('#gbars'),[
+    {label:'Tool classes, one subclass per shape',val:palette.length},
+    {label:'Tool classes with prototypes',val:1,on:true}
+  ],5);
+  $('#gadd').disabled=palette.length>=5;
+}
+function stamp(p,[x,y]){
+  const s=SZ[p.size];
+  const g=mk('g',{class:'nd'+(p.fill?' hub':'')},stamps);
+  if(p.shape==='circle')mk('circle',{cx:x,cy:y-6,r:s.r,style:p.fill?'fill:var(--ink)':''},g);
+  else mk('rect',{x:x-s.w/2,y:y-s.h/2,width:s.w,height:s.h,rx:p.shape==='pill'?s.h/2:4},g);
+  if(p.text){
+    const t=mk('text',p.shape==='circle'?{x,y:y+s.r+10,'text-anchor':'middle',class:'ft'}:{x,y:y+5,'text-anchor':'middle',class:'ns'},p.shape==='circle'?stamps:g);
+    t.textContent=p.text;
+  }
+  return g;
+}
+function use(i){
+  const proto=palette[i];
+  gd.run(async()=>{
+    await gd.send('pal'+i,'tool','clone()');
+    await gd.send('tool','cv','');
+    const copy={...proto};                     // the tool copies the prototype it was handed
+    if(stamps.children.length>=20)stamps.replaceChildren();
+    stamp(copy,SLOTS[next++%SLOTS.length]);
+    gd.log(`GraphicTool cloned the "${proto.text||SHAPE[proto.shape]}" prototype and placed the copy. It never checked what kind of shape it was.`);
+  });
+}
+gsvg.addEventListener('click',e=>{const g=e.target.closest('[data-i]');if(g)use(+g.dataset.i)});
+gsvg.addEventListener('keydown',e=>{const g=e.target.closest('[data-i]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();use(+g.dataset.i)}});
+$('#gadd').addEventListener('click',()=>{
+  if(palette.length>=5)return;
+  const p={shape:$('#gs').value,size:+$('#gz').value,fill:$('#gf').checked,text:$('#gt').value.trim().slice(0,10)};
+  palette.push(p);
+  gd.run(async()=>{
+    gDraw();
+    gd.flash('pal'+(palette.length-1));
+    gd.log(`Registered a new prototype at runtime. GraphicTool can stamp it straight away, with no new class.${palette.length>=5?' The palette is full.':''}`);
+  });
+});
+gDraw();
+}
+</script>
+</body>
+</html>

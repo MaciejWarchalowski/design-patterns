@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decorator pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Decorator pattern: a live stack of compression, encryption and Base64 wrappers around a file stream, the subclass explosion it avoids, code in TypeScript and Java, and how it differs from Proxy, Adapter, Composite, Strategy and Chain of Responsibility.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="decorator">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: a stack of wrappers around a file stream -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 440" role="img" aria-label="A client calls the outermost of a stack of wrappers. Each wrapper implements the same DataSink interface, changes the data and passes it to the object it wraps, ending at FileStream."></svg>
+      <figcaption>Each box below the client is a <code>DataSink</code>. Turn layers on and off, change their order, then write and read.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../structural/">Structural pattern</a></p>
+      <h1>Decorator</h1>
+      <p class="lede">Add behaviour to one object by wrapping it in another object with the same interface. Wrappers stack in any order at runtime, so you get any mix of features without a subclass for each mix.</p>
+      <div class="ctl">
+        <label for="hin">Data</label>
+        <input id="hin" type="text" value="aaaaaaaabbbbbbbbcccccccc" maxlength="40" spellcheck="false" autocomplete="off" style="width:min(100%,20em)">
+      </div>
+      <div class="ctl" role="group" aria-label="Decorator layers">
+        <label class="chip"><input id="lc" type="checkbox" checked> Compression</label>
+        <label class="chip"><input id="le" type="checkbox" checked> Encryption</label>
+        <label class="chip"><input id="lb" type="checkbox"> Base64</label>
+      </div>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Wrapping order">
+          <button id="ho1" type="button" aria-pressed="true">Compress, then encrypt</button>
+          <button id="ho2" type="button" aria-pressed="false">Encrypt, then compress</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <button id="hw" type="button" class="go">write()</button>
+        <button id="hr" type="button">read()</button>
+      </div>
+      <div class="bars" id="hbars"></div>
+      <ul class="log" id="hlog"><li>Press write() to send the data through the stack.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>Wrappers add one job each and pass the call on</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>A data store sometimes needs compression, sometimes encryption, sometimes both. Subclassing gives you <code>CompressedFile</code>, <code>EncryptedFile</code>, <code>CompressedEncryptedFile</code> and so on: one class per combination, fixed at compile time, and each new feature doubles the count. Putting every feature into one class behind flags makes that class large, and every user pays for features they don't use.</p>
+        <h3>The fix</h3>
+        <p>Turn each feature into a <em>decorator</em>: a class that implements the same interface as the object it wraps, holds a reference to it, does its own work before or after, and forwards the call. A decorator is itself a <code>DataSink</code>, so it can wrap another decorator. The client builds the stack it needs at runtime and talks to the outermost layer as if it were the plain object.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Component</dt><dd>The shared interface, e.g. <code>DataSink</code> with <code>write()</code> and <code>read()</code>.</dd>
+          <dt>ConcreteComponent</dt><dd>The object being decorated, e.g. <code>FileStream</code>.</dd>
+          <dt>Decorator</dt><dd>Implements Component, holds a Component and forwards every call to it by default.</dd>
+          <dt>ConcreteDecorator</dt><dd>Overrides some calls to add one responsibility, e.g. <code>Compression</code>.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>You want to add responsibilities to individual objects at runtime, without affecting other objects of the same class.</li>
+          <li>Features should be combinable and removable.</li>
+          <li>Subclassing is impractical: too many combinations, or the class is final or comes from a library.</li>
+        </ul>
+        <p class="mute">The GoF book's own example is a text view in a GUI toolkit. You wrap it in a scroll decorator and a border decorator to get a scrolling, bordered view, with no BorderedScrollableTextView class.</p>
+      </div>
+      <figure>
+        <svg id="xd" class="dg" viewBox="0 0 520 420" role="img" aria-label="Classes needed to offer every combination of notification channels: one subclass per combination, or one decorator per channel."></svg>
+        <div class="ctl">
+          <div class="seg" role="group" aria-label="Design">
+            <button id="xm1" type="button" aria-pressed="true">Subclass every mix</button>
+            <button id="xm2" type="button" aria-pressed="false">Decorators</button>
+          </div>
+        </div>
+        <div class="ctl">
+          <label for="xn">Extra channels: <span id="xnv">3</span></label>
+          <input id="xn" type="range" min="1" max="6" value="3">
+        </div>
+        <div class="bars" id="xbars"></div>
+        <p class="small" id="xcode"></p>
+        <figcaption>A notifier sends email and can also send to extra channels. Move the slider to add channels. In Decorators mode, click a channel to wrap it around the notifier.</figcaption>
+        <ul class="log" id="xlog"><li>Move the slider and watch the subclasses multiply.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Decorator examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="dc1">Data sink · TypeScript</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="dc2">java.io · Java</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="dc1"><code><span class="c">// Component</span>
+interface DataSink {
+  write(data: string): void;
+  read(): string;
+}
+
+<span class="c">// Concrete component: the object being decorated</span>
+class FileSink implements DataSink {
+  private stored = "";
+  write(data: string) { this.stored = data; }
+  read() { return this.stored; }
+}
+
+<span class="c">// Base decorator: same interface, holds a wrappee, forwards by default</span>
+abstract class SinkDecorator implements DataSink {
+  constructor(protected inner: DataSink) {}
+  write(data: string) { this.inner.write(data); }
+  read() { return this.inner.read(); }
+}
+
+<span class="c">// Run-length compression for text without digits: "aaab" &lt;-&gt; "3a1b"</span>
+class Compression extends SinkDecorator {
+  write(data: string) {
+    this.inner.write(data.replace(/(\D)\1*/g, run =&gt; run.length + run[0]));
+  }
+  read() {
+    return this.inner.read().replace(/(\d+)(\D)/g, (_, n, ch) =&gt; ch.repeat(+n));
+  }
+}
+
+class Base64 extends SinkDecorator {
+  write(data: string) { this.inner.write(btoa(data)); }
+  read() { return atob(this.inner.read()); }
+}
+
+<span class="c">// Layers are chosen at runtime; the client sees one DataSink</span>
+const sink: DataSink = new Compression(new Base64(new FileSink()));
+sink.write("aaaaaaaabbbbcc");   <span class="c">// the file holds btoa("8a4b2c")</span>
+console.log(sink.read());       <span class="c">// "aaaaaaaabbbbcc"</span></code></pre>
+<pre id="dc2" hidden><code>import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.zip.GZIPInputStream;
+
+<span class="c">// A decorator of our own: counts bytes as they pass through</span>
+class CountingInputStream extends FilterInputStream {
+    long count;
+    CountingInputStream(InputStream in) { super(in); }
+
+    @Override public int read() throws IOException {
+        int b = super.read();
+        if (b != -1) count++;
+        return b;
+    }
+    @Override public int read(byte[] buf, int off, int len) throws IOException {
+        int n = super.read(buf, off, len);
+        if (n &gt; 0) count += n;
+        return n;
+    }
+}
+
+class Main {
+    public static void main(String[] args) throws IOException {
+        <span class="c">// Each layer adds one job. InputStreamReader in the middle is an</span>
+        <span class="c">// adapter: it turns a byte stream into a character stream.</span>
+        var counter = new CountingInputStream(new FileInputStream("app.log.gz"));
+        try (var reader = new BufferedReader(new InputStreamReader(
+                 new GZIPInputStream(counter), StandardCharsets.UTF_8))) {
+            reader.lines()
+                  .filter(line -&gt; line.contains("ERROR"))
+                  .forEach(System.out::println);
+        }
+        System.out.println("compressed bytes read: " + counter.count);
+    }
+}</code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>java.io:</strong> <code>BufferedInputStream</code>, <code>DataInputStream</code> and <code>GZIPInputStream</code> each wrap an <code>InputStream</code> and are one, via <code>FilterInputStream</code>. The writer and output side works the same way.</li>
+          <li><strong>.NET streams:</strong> <code>BufferedStream</code>, <code>GZipStream</code> and <code>CryptoStream</code> wrap another <code>Stream</code>.</li>
+          <li><strong>Java collections:</strong> <code>Collections.unmodifiableList</code> and <code>synchronizedList</code> return a wrapper with the same <code>List</code> interface that adds read-only or locking behaviour.</li>
+          <li><strong>Servlets:</strong> <code>HttpServletRequestWrapper</code> exists so you can decorate a request, for example to change headers, before passing it on.</li>
+          <li><strong>Python's <code>@decorator</code> syntax</strong> wraps functions rather than objects. It's the same idea of wrapping to add behaviour, applied to callables.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>n small classes cover 2<sup>n</sup> combinations.</li>
+              <li>Add and remove features at runtime, per object.</li>
+              <li>Each class has one job and is easy to test alone.</li>
+              <li>Works on classes you can't change or subclass.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>Order matters.</strong> Encrypting before compressing, as the demo shows, ruins compression.</li>
+              <li>A wrapped object is not identical to the original, so identity checks and <code>instanceof</code> break.</li>
+              <li>Lots of tiny objects make stack traces and debugging harder.</li>
+              <li>A wide interface means every decorator forwards many methods.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Decorator vs <a href="../proxy/">Proxy</a></h3>
+        <p>The structure is the same: a wrapper with the subject's interface that forwards calls. The intent differs. A decorator <em>adds</em> behaviour, and the client usually stacks several of them itself. A proxy <em>controls access</em> to one subject, often creating or locating it, and is usually handed to the client by a framework that hides it.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the wrapper add a feature to the result, or decide whether, when and how the real object is reached?</p>
+      </article>
+      <article>
+        <h3>Decorator vs <a href="../adapter/">Adapter</a></h3>
+        <p>An adapter gives an object a <em>different</em> interface so that a client can use it. A decorator keeps the interface <em>the same</em> and adds behaviour, which is why decorators can be stacked and adapters generally can't.</p>
+        <p class="tell"><b>Tell-tale sign:</b> compare the interface going in and the one coming out. Same means Decorator; different means Adapter.</p>
+      </article>
+      <article>
+        <h3>Decorator vs <a href="../composite/">Composite</a></h3>
+        <p>Both are recursive compositions of objects that share one interface. A decorator has exactly one child and exists to add responsibilities. A composite has many children and exists to treat them as one. You can think of a decorator as a composite with a single child, but the purpose is different.</p>
+        <p class="tell"><b>Tell-tale sign:</b> one wrapped object means Decorator; a list of children means Composite.</p>
+      </article>
+      <article>
+        <h3>Decorator vs <a href="../strategy/">Strategy</a></h3>
+        <p>Both change what an object does at runtime. A decorator changes it from the <em>outside</em>: the object doesn't know it's wrapped. A strategy changes it from the <em>inside</em>: the object holds a strategy and calls it for one step of its work.</p>
+        <p class="tell"><b>Tell-tale sign:</b> if the core object has a field for the pluggable part, it's Strategy. If something else wraps it, it's Decorator.</p>
+      </article>
+      <article>
+        <h3>Decorator vs <a href="../chain-of-responsibility/">Chain of Responsibility</a></h3>
+        <p>Both link objects that share an interface and pass a call along. Every decorator does its part <em>and</em> forwards, so the call always reaches the core object. A handler in a chain may handle the request and stop it there.</p>
+        <p class="tell"><b>Tell-tale sign:</b> can a link end the request early? Then it's a chain. HTTP middleware that can short-circuit sits between the two.</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Decorator + <a href="../composite/">Composite</a>:</strong> both share a Component base, so you can decorate a whole group. <strong>Decorator + <a href="../adapter/">Adapter</a>:</strong> java.io stacks decorators on both sides of <code>InputStreamReader</code>. <strong>Decorator + <a href="../builder/">Builder</a> or <a href="../factory-method/">Factory Method</a>:</strong> assemble the right stack in one place so clients don't wire it by hand.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../structural/">See all seven structural patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data. The encryption layer is a toy cipher for illustration only.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars,seg}=DP;
+
+/* ---------- Hero: a stack of DataSink decorators ---------- */
+const hsvg=$('#hd');
+const hd=new Diagram(hsvg,$('#hlog'));
+const L={c:{label:'Compression',role:'run-length'},e:{label:'Encryption',role:'toy cipher'},b:{label:'Base64',role:'text-safe'}};
+const on={c:true,e:true,b:false};
+let order='ce',stored=null,storedBy='',written='';
+const rle=s=>s.replace(/(\D)\1*/g,r=>r.length+r[0]);
+const unrle=s=>s.replace(/(\d+)(\D)/g,(_,n,ch)=>ch.repeat(+n));
+const K=[10,4,24];
+const shiftAll=(s,sg)=>s.replace(/[a-z]/g,(ch,i)=>String.fromCharCode((ch.charCodeAt(0)-97+sg*K[i%3]+26)%26+97));
+const OPS={
+  c:{w:rle,r:unrle},
+  e:{w:s=>shiftAll(s,1),r:s=>shiftAll(s,-1)},
+  b:{w:s=>btoa(s),r:s=>atob(s)}
+};
+const stack=()=>[...order].filter(k=>on[k]).concat(on.b?['b']:[]);
+const clean=()=>$('#hin').value.toLowerCase().replace(/[^a-z ]/g,'').slice(0,40);
+const short=(s,n=12)=>{s=String(s).replace(/[^\x20-\x7e]/g,'·');return s.length>n?s.slice(0,n-1)+'…':s};
+let frame=null,frameT=null;
+function drawStack(){
+  hd.clear();
+  if(frame){frame.remove();frameT.remove()}
+  const st=stack(),ids=['cl',...st,'fs'],k=ids.length,gap=330/(k-1);
+  ids.forEach((id,i)=>{
+    const y=40+i*gap;
+    const o=id==='cl'?{label:'Client',sub:'your code',cls:'end'}
+      :id==='fs'?{label:'FileStream',sub:stored==null?'empty':short(stored,26),hub:1}
+      :{label:L[id].label,sub:L[id].role};
+    hd.node(id,{x:260,y,w:270,...o});
+  });
+  for(let i=0;i<k-1;i++)hd.edge(ids[i],ids[i+1],{arrow:'end',label:i?'wraps':'calls'});
+  const top=40+gap-33,bot=370+33;
+  frame=mk('rect',{x:110,y:top,width:300,height:bot-top,rx:10,class:'frame'},hsvg);
+  frameT=mk('text',{x:260,y:bot+22,'text-anchor':'middle',class:'ft'},hsvg);
+  frameT.textContent='every box in here implements DataSink';
+}
+function predict(){return stack().reduce((d,k)=>OPS[k].w(d),clean())}
+function hBars(){
+  const a=clean().length,b=predict().length;
+  bars($('#hbars'),[
+    {label:'Characters you write',val:a},
+    {label:'Characters stored in the file',val:b,on:true}
+  ],Math.max(a,b,1));
+}
+function write(){
+  hd.run(async()=>{
+    let data=clean();
+    if(!data){hd.log('Type some letters first; this demo uses letters and spaces only.');return}
+    const st=stack(),ids=['cl',...st,'fs'],input=data;
+    hd.sub('cl','your code');
+    await hd.send('cl',ids[1],`write("${short(data)}")`);
+    for(let i=1;i<ids.length-1;i++){
+      data=OPS[ids[i]].w(data);
+      hd.sub(ids[i],short(data,26));
+      await hd.send(ids[i],ids[i+1],`write("${short(data)}")`);
+    }
+    stored=data;storedBy=st.join();written=input;
+    hd.sub('fs',short(stored,26));
+    let why='';
+    if(on.c&&on.e)why=order==='ce'
+      ?' Compressing first shrank the repeats before encryption scrambled them.'
+      :' Encrypting first destroyed the repeats, so compression made the data bigger.';
+    hd.log(st.length
+      ?`write() passed through ${st.length} wrapper${st.length>1?'s':''}: ${input.length} characters in, ${stored.length} stored. FileStream never knew it was wrapped.${why}`
+      :`No decorators: FileStream stored your ${input.length} characters as they are.`);
+  });
+}
+function read(){
+  hd.run(async()=>{
+    if(stored==null){hd.log('The file is empty. Press write() first.');return}
+    const st=stack(),ids=['cl',...st,'fs'];
+    for(let i=0;i<ids.length-1;i++)await hd.send(ids[i],ids[i+1],'read()');
+    let data=stored,failed=false;
+    for(let i=ids.length-1;i>0;i--){
+      await hd.send(ids[i],ids[i-1],`"${short(data)}"`);
+      if(i-1>0){
+        try{data=OPS[ids[i-1]].r(data)}catch(err){failed=ids[i-1];break}
+        hd.sub(ids[i-1],short(data,26));
+      }
+    }
+    if(failed){hd.flash(failed);hd.log(`${L[failed].label} couldn't decode the file: it was written by a different stack. The set and order of decorators are part of the file format.`);return}
+    hd.sub('cl','got "'+short(data,18)+'"');
+    hd.log(data===written&&st.join()===storedBy
+      ?`read() came back out through the same wrappers in reverse order, so you got your ${data.length} characters back unchanged.`
+      :`You got "${short(data,20)}" back, not what you wrote: the file was written by a different stack of decorators.`);
+  });
+}
+const relayout=()=>{hBars();hd.run(async()=>drawStack())};
+for(const [k,id] of [['c','#lc'],['e','#le'],['b','#lb']])$(id).addEventListener('change',e=>{
+  on[k]=e.target.checked;relayout();
+  hd.log(`${L[k].label} ${on[k]?'wrapped around':'removed from'} the stack. The client code that calls write() didn't change.`);
+});
+const ho=[$('#ho1'),$('#ho2')];
+ho.forEach((b,i)=>b.addEventListener('click',()=>{order=i?'ec':'ce';seg(ho,b);relayout();
+  hd.log(i?'Encryption is now the outer layer, so it sees your data first.':'Compression is now the outer layer, so it sees your data first.')}));
+$('#hin').addEventListener('input',hBars);
+$('#hw').addEventListener('click',write);
+$('#hr').addEventListener('click',read);
+drawStack();hBars();
+
+/* ---------- Subclass explosion vs decorators ---------- */
+const xsvg=$('#xd');
+const xd=new Diagram(xsvg,$('#xlog'));
+const CH=[['SMS','S'],['Slack','K'],['Push','P'],['Teams','T'],['Webhook','W'],['Log','L']];
+let xn=3,prevN=3,xMode='sub';
+const picked=new Set();
+function compose(){
+  let s='new Email()';
+  for(const i of [...picked].sort((a,b)=>a-b))s=`new ${CH[i][0]}(${s})`;
+  return s;
+}
+function drawX(grow){
+  xd.clear();
+  xsvg.querySelectorAll('.xg').forEach(e=>e.remove());
+  const fresh=[];
+  if(xMode==='sub'){
+    xd.node('base',{x:260,y:32,w:150,label:'Notifier',hub:1});
+    const cnt=2**xn-1,cols=Math.min(9,cnt),rows=Math.ceil(cnt/9);
+    const x0=260-(cols-1)*57/2,fb=78+rows*42+14;
+    mk('line',{x1:260,y1:50,x2:260,y2:78,class:'ed xg'},xsvg);
+    mk('rect',{x:x0-34,y:78,width:(cols-1)*57+68,height:rows*42+14,rx:8,class:'frame xg'},xsvg);
+    for(let m=1;m<=cnt;m++){
+      const i=m-1,x=x0+(i%9)*57,y=100+Math.floor(i/9)*42;
+      const name=CH.filter((c,j)=>(m>>j)&1).map(c=>c[1]).join('');
+      const g=mk('g',{class:'nd xg'+(grow&&m>2**prevN-1?' acc':'')},xsvg);
+      mk('rect',{x:x-26,y:y-15,width:52,height:30,rx:5},g);
+      const t=mk('text',{x,y:y+5,'text-anchor':'middle',class:'ns'},g);t.textContent=name;
+      if(grow&&m>2**prevN-1)fresh.push(g);
+    }
+    const t=mk('text',{x:260,y:fb+22,'text-anchor':'middle',class:'ft xg'},xsvg);
+    t.textContent=`${cnt} subclasses of Notifier, one per mix (S = SMS, K = Slack…)`;
+    $('#xcode').textContent='';
+  }else{
+    xd.node('base',{x:260,y:40,w:150,label:'Notifier',hub:1});
+    xd.node('email',{x:115,y:160,w:140,label:'Email',sub:'plain notifier'});
+    xd.node('dec',{x:395,y:160,w:170,label:'Decorator',sub:'wraps a Notifier'});
+    xd.edge('email','base',{arrow:'end'});
+    xd.edge('dec','base',{arrow:'end',label:'is one, has one'});
+    for(let i=0;i<xn;i++){
+      const g=xd.node('d'+i,{x:260+(i-(xn-1)/2)*84,y:290,w:78,label:CH[i][0],cls:picked.has(i)?'acc':''});
+      g.setAttribute('tabindex','0');g.setAttribute('role','button');g.dataset.i=i;
+      g.setAttribute('aria-label',(picked.has(i)?'Unwrap ':'Wrap with ')+CH[i][0]);
+      g.setAttribute('aria-pressed',String(picked.has(i)));
+      xd.edge('d'+i,'dec',{arrow:'end'});
+      if(grow&&i>=prevN)xd.flash('d'+i);
+    }
+    const t=mk('text',{x:260,y:370,'text-anchor':'middle',class:'ft xg'},xsvg);
+    t.textContent=`${xn} decorator classes; click them to build an object`;
+    $('#xcode').innerHTML='';
+    const c=document.createElement('code');c.textContent=compose();
+    $('#xcode').append('Your object: ',c);
+  }
+  if(fresh.length)setTimeout(()=>fresh.forEach(g=>g.classList.remove('acc')),900);
+  bars($('#xbars'),[
+    {label:'Subclasses, one per mix',val:2**xn-1,on:xMode==='sub'},
+    {label:'Decorator classes',val:xn,on:xMode==='dec'}
+  ],63);
+  $('#xnv').textContent=xn;
+}
+function pick(i){
+  const nm=CH[i][0];
+  if(picked.has(i))picked.delete(i);else picked.add(i);
+  drawX(false);
+  const names=[...picked].sort((a,b)=>a-b).map(j=>CH[j][0]);
+  xd.log(picked.has(i)
+    ?`Wrapped ${nm} around the notifier. You now have the Email + ${names.join(' + ')} variant, built from ${names.length+1} small objects and no new class.`
+    :`Unwrapped ${nm}. ${names.length?'The other layers still work.':'Back to a plain Email notifier.'}`);
+}
+xsvg.addEventListener('click',e=>{const g=e.target.closest('[data-i]');if(g)pick(+g.dataset.i)});
+xsvg.addEventListener('keydown',e=>{const g=e.target.closest('[data-i]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+g.dataset.i)}});
+$('#xn').addEventListener('input',e=>{
+  prevN=xn;xn=+e.target.value;
+  for(const i of [...picked])if(i>=xn)picked.delete(i);
+  drawX(xn>prevN);
+  xd.log(`${xn} extra channel${xn>1?'s':''}: ${2**xn-1} subclasses to cover every mix, or ${xn} decorator${xn>1?'s':''} that stack into any of those mixes. Order variants would add even more subclasses.`);
+});
+const xm=[$('#xm1'),$('#xm2')];
+xm.forEach((b,i)=>b.addEventListener('click',()=>{
+  xMode=i?'dec':'sub';seg(xm,b);drawX(false);
+  xd.log(i?'One decorator class per channel. Click channels to wrap them around Email.':'One subclass for every mix of channels.');
+}));
+drawX(false);
+}
+</script>
+</body>
+</html>

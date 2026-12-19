@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Command pattern: a tiny editor with undo, redo and macros built from command objects, a job queue that survives a crash by replaying its command log, TypeScript code, and how it differs from Strategy, Memento and Chain of Responsibility.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="command">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: an editor whose every action is a command object -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 440" role="img" aria-label="A toolbar invoker creates command objects that change a document receiver and are kept on undo and redo stacks"></svg>
+      <figcaption>Each button builds a command object and runs it. Executed commands pile up on the undo stack. Dark words are bold.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../behavioral/">Behavioral pattern</a></p>
+      <h1>Command</h1>
+      <p class="lede">Wrap a request in an object. The code that triggers an action no longer needs to know who carries it out, and because the request is now a value, you can store it, queue it, log it and undo it.</p>
+      <div class="ctl" role="group" aria-label="Edit commands">
+        <button id="cT" type="button">Type a word</button>
+        <button id="cB" type="button">Bold last word</button>
+        <button id="cD" type="button">Delete last word</button>
+      </div>
+      <div class="ctl" role="group" aria-label="History">
+        <button id="cU" type="button">Undo</button>
+        <button id="cR" type="button">Redo</button>
+      </div>
+      <div class="ctl" role="group" aria-label="Macro">
+        <button id="cM" type="button" aria-pressed="false">Record macro</button>
+        <button id="cP" type="button" class="go">Play macro</button>
+      </div>
+      <ul class="log" id="clog"><li>Press a button. It creates a command object and runs it.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>A request becomes an object you can keep</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>A toolbar button, a menu item and a keyboard shortcut all need to make a word bold. If each one calls the document directly, the UI is tied to the document's API, the same logic is repeated in every trigger, and nothing remembers what happened. There is nothing to undo, queue or replay.</p>
+        <h3>The fix</h3>
+        <p>Put each request in an object with one method, <code>execute()</code>. The object holds the receiver and the arguments. The <em>invoker</em> (a button, a queue, a scheduler) calls <code>execute()</code> and never needs to know what it does. If the command also knows how to reverse itself, the invoker can keep executed commands on a stack and undo them in reverse order.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Command</dt><dd>The interface: <code>execute()</code>, and often <code>undo()</code>.</dd>
+          <dt>ConcreteCommand</dt><dd>Binds one receiver to one action and its arguments, and keeps whatever it needs to reverse that action.</dd>
+          <dt>Receiver</dt><dd>The object that does the real work, such as the document.</dd>
+          <dt>Invoker</dt><dd>Asks a command to run: a button, a menu item, a job queue. It may keep a history.</dd>
+          <dt>Client</dt><dd>Creates commands, sets their receivers and hands them to invokers.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>You want to give UI elements or other objects an action to perform: the object-oriented version of a callback.</li>
+          <li>Requests must be queued, scheduled, or run somewhere else, such as on another thread or machine.</li>
+          <li>You need undo and redo.</li>
+          <li>You want to log changes so they can be replayed after a crash.</li>
+          <li>You want to build larger operations, such as macros or transactions, out of small ones.</li>
+        </ul>
+        <p class="mute">The GoF book's own example is a menu system: each <code>MenuItem</code> holds a command such as <code>PasteCommand</code> or <code>OpenCommand</code>, and a <code>MacroCommand</code> runs a sequence of them.</p>
+      </div>
+      <figure>
+        <svg id="jq" class="dg" viewBox="0 0 520 330" role="img" aria-label="A client queues job commands; a worker appends each to a log on disk and executes it against an in-memory store; after a crash the log is replayed"></svg>
+        <div class="ctl">
+          <button id="jA" type="button">Add job</button>
+          <button id="jR" type="button" class="go">Run next</button>
+          <button id="jC" type="button">Crash</button>
+          <button id="jV" type="button">Recover</button>
+        </div>
+        <div class="bars" id="jbars"></div>
+        <figcaption>Jobs are command objects, so the worker writes each one to a log before running it. Crash the worker, then rebuild the store by replaying the log.</figcaption>
+        <ul class="log" id="jlog"><li>Add a few jobs, run them, then crash the worker.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Command examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="cc1">Undo stack · TypeScript</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="cc1"><code>interface Command { readonly name: string; execute(): void; undo(): void; }
+
+<span class="c">// Receiver: does the real work, knows nothing about commands</span>
+class Doc {
+  words: string[] = [];
+  insert(w: string) { this.words.push(w); }
+  removeLast(): string | undefined { return this.words.pop(); }
+}
+
+class Insert implements Command {
+  constructor(private doc: Doc, private word: string) {}
+  get name() { return `Insert ${this.word}`; }
+  execute() { this.doc.insert(this.word); }
+  undo() { this.doc.removeLast(); }
+}
+
+class DeleteLast implements Command {
+  readonly name = "Delete last";
+  private removed?: string;               <span class="c">// what undo will need</span>
+  constructor(private doc: Doc) {}
+  execute() { this.removed = this.doc.removeLast(); }
+  undo() { if (this.removed !== undefined) this.doc.insert(this.removed); }
+}
+
+class Macro implements Command {            <span class="c">// a Composite of commands</span>
+  readonly name = "Macro";
+  constructor(private steps: Command[]) {}
+  execute() { this.steps.forEach(s =&gt; s.execute()); }
+  undo() { [...this.steps].reverse().forEach(s =&gt; s.undo()); }
+}
+
+<span class="c">// Invoker: runs commands and keeps the history</span>
+class History {
+  private done: Command[] = [];
+  private undone: Command[] = [];
+  run(c: Command) { c.execute(); this.done.push(c); this.undone = []; }
+  undo() { const c = this.done.pop(); if (c) { c.undo(); this.undone.push(c); } }
+  redo() { const c = this.undone.pop(); if (c) { c.execute(); this.done.push(c); } }
+}
+
+const doc = new Doc(), history = new History();
+history.run(new Insert(doc, "quick"));
+history.run(new Insert(doc, "fox"));
+history.run(new DeleteLast(doc));   <span class="c">// ["quick"]</span>
+history.undo();                     <span class="c">// ["quick", "fox"]</span></code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>Java's <code>Runnable</code> and <code>Callable</code>:</strong> work packaged as an object and handed to an <code>ExecutorService</code>, which runs it later on another thread.</li>
+          <li><strong>Swing:</strong> one <code>Action</code> object can back a menu item, a toolbar button and a shortcut, and <code>javax.swing.undo</code> keeps <code>UndoableEdit</code> objects in an <code>UndoManager</code>.</li>
+          <li><strong>Redux actions:</strong> plain objects that describe a change. They can be logged, serialized and replayed, which is what makes time-travel debugging possible. The reducer does the work, so these are data-only commands.</li>
+          <li><strong>VS Code:</strong> commands are registered by ID and run from the palette, menus and key bindings through <code>executeCommand</code>.</li>
+          <li><strong>Editor undo:</strong> ProseMirror records each edit as a step that can be inverted.</li>
+          <li><strong>Job queues</strong> such as Sidekiq and Celery serialize a task name and its arguments so a worker can run it later, or again.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>The trigger is decoupled from the action.</li>
+              <li>Undo, redo, queuing, logging and retry all come from one small interface.</li>
+              <li>Macros are just commands made of commands.</li>
+              <li>New commands don't change existing code.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>Class explosion.</strong> If you don't need undo or serialization, a plain function or closure is often enough.</li>
+              <li>Undo is easy to get wrong: each command must save exactly what it needs, and commands must be undone in strict reverse order.</li>
+              <li>Commands that capture live object references can't be written to a log or sent over a network. Store IDs and plain data instead.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Command vs <a href="../strategy/">Strategy</a></h3>
+        <p>Both put behaviour in an object. A strategy is <em>how</em> one fixed task gets done, such as which sort or which compression, and the context calls it as part of its own work. A command is <em>what</em> to do: a complete request, with its receiver and arguments, that someone may run later, run elsewhere, or undo.</p>
+        <p class="tell"><b>Tell-tale sign:</b> if the object is swapped to change how something is computed, it's a strategy. If it is created, stored and executed as a unit of work, it's a command.</p>
+      </article>
+      <article>
+        <h3>Command vs <a href="../memento/">Memento</a></h3>
+        <p>Both give you undo. A command undoes by running the inverse operation, such as <code>remove</code> after <code>insert</code>. It stores little, but every command needs correct reverse logic. A memento undoes by restoring a saved snapshot. It is simple and exact, but each step costs a copy of the state.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the history hold operations or states?</p>
+      </article>
+      <article>
+        <h3>Command vs <a href="../chain-of-responsibility/">Chain of Responsibility</a></h3>
+        <p>A command knows its receiver, so the request goes straight to it. In a chain, the sender doesn't know which handler will take the request; each handler decides whether to handle it or pass it on. The two combine well: the request travelling down a chain is often a command object.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is the receiver fixed when the request is created, or found along the way?</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Command + <a href="../composite/">Composite</a>:</strong> a macro is a composite command that executes its children in order and undoes them in reverse. <strong>Command + <a href="../memento/">Memento</a>:</strong> a command saves a memento of its receiver before executing, so undo is a restore. <strong>Command + <a href="../prototype/">Prototype</a>:</strong> a command that carries state is copied before it goes on the history list, as the macro above does on every replay.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../behavioral/">See all eleven behavioral patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars}=DP;
+const txt=(g,x,y,s,anchor)=>{const t=mk('text',{x,y,'text-anchor':anchor||'middle',class:'ft'},g);t.textContent=s;return t};
+
+/* ---------- Hero: an editor driven by command objects ---------- */
+const MAX=6;
+const WORDS=['the','quick','brown','fox','jumps','over','lazy','dog'];
+let wi=0;
+const doc=[];               // receiver state: [{w, b}]
+const undo=[],redo=[];      // the invoker's history
+let rec=[],recording=false,cur=null;
+
+class Insert{
+  constructor(w){this.w=w;this.name=`Insert “${w}”`}
+  can(d){return d.length<MAX}
+  slot(d,dir){return dir==='exec'?d.length:d.length-1}
+  verb(dir){return dir==='exec'?'insert()':'removeLast()'}
+  apply(d,dir){if(dir==='exec')d.push({w:this.w,b:false});else d.pop()}
+  copy(){return new Insert(this.w)}
+}
+class Bold{
+  constructor(){this.name='Bold last word';this.named=false;this.prev=false}
+  can(d){return d.length>0}
+  prepare(d){if(!this.named){const o=d[d.length-1];this.name=`${o.b?'Unbold':'Bold'} “${o.w}”`;this.named=true}}
+  slot(d){return d.length-1}
+  verb(dir){return dir==='exec'?'toggleBold()':'setBold(old)'}
+  apply(d,dir){const o=d[d.length-1];if(dir==='exec'){this.prev=o.b;o.b=!o.b}else o.b=this.prev}
+  copy(){return new Bold()}
+}
+class Delete{
+  constructor(){this.name='Delete last word';this.named=false;this.saved=null}
+  can(d){return d.length>0}
+  prepare(d){if(!this.named){this.name=`Delete “${d[d.length-1].w}”`;this.named=true}}
+  slot(d,dir){return dir==='exec'?d.length-1:d.length}
+  verb(dir){return dir==='exec'?'removeLast()':'insert()'}
+  apply(d,dir){if(dir==='exec')this.saved=d.pop();else d.push(this.saved)}
+  copy(){return new Delete()}
+}
+class Macro{
+  constructor(kids){this.kids=kids;this.name=`Macro (${kids.length} step${kids.length>1?'s':''})`}
+  can(d){const t=d.map(o=>({...o}));for(const k of this.kids){if(!k.can(t))return false;const c=k.copy();if(c.prepare)c.prepare(t);c.apply(t,'exec')}return true}
+}
+
+const H=new Diagram($('#hd'),$('#clog'));
+const btn={T:$('#cT'),B:$('#cB'),D:$('#cD'),U:$('#cU'),R:$('#cR'),M:$('#cM'),P:$('#cP')};
+
+function column(arr,p,x){
+  const top=arr.slice(-4).reverse();
+  top.forEach((c,i)=>H.node(p+i,{x,y:152+i*40,w:180,h:32,label:c.name}));
+  if(!arr.length)txt(H.gE,x,156,'empty');
+  if(arr.length>4)txt(H.gE,x,306,`+${arr.length-4} older`);
+}
+function render(ghost){
+  H.clear();
+  H.node('tb',{x:80,y:40,w:120,label:'Toolbar',sub:'Invoker'});
+  H.node('cmd',{x:260,y:40,w:164,label:'Command',sub:cur?cur.name:'none yet',hub:1});
+  H.node('mac',{x:440,y:40,w:120,label:'Macro',sub:recording?`recording ${rec.length}`:rec.length?`holds ${rec.length}`:'empty',cls:recording?'acc':''});
+  H.node('uh',{x:150,y:108,w:180,h:34,label:'Undo stack',cls:'end'});
+  H.node('rh',{x:370,y:108,w:180,h:34,label:'Redo stack',cls:'end'});
+  H.edge('tb','cmd');H.edge('cmd','mac',{arrow:'none',dash:1});
+  H.edge('cmd','uh',{arrow:'none'});H.edge('cmd','rh',{arrow:'none'});
+  column(undo,'u',150);column(redo,'r',370);
+  mk('rect',{x:10,y:322,width:500,height:110,rx:8,class:'frame'},H.gE);
+  txt(H.gE,22,344,'Document · receiver','start');
+  txt(H.gE,498,344,'dark = bold','end');
+  doc.forEach((o,i)=>H.node('w'+i,{x:52+i*83,y:390,w:74,h:40,label:o.w,hub:o.b}));
+  if(ghost>=0)H.node('w'+ghost,{x:52+ghost*83,y:390,w:74,h:40,label:'…',cls:'ghost'});
+  if(!doc.length&&!(ghost>=0))txt(H.gE,260,395,'empty: press “Type a word”');
+  sync();
+}
+function sync(){
+  btn.T.disabled=doc.length>=MAX;btn.B.disabled=btn.D.disabled=!doc.length;
+  btn.U.disabled=!undo.length;btn.R.disabled=!redo.length;
+  btn.P.disabled=recording||!rec.length;
+  btn.M.textContent=recording?'Stop recording':'Record macro';
+  btn.M.setAttribute('aria-pressed',String(recording));
+}
+// Animate one command (or each child of a macro) acting on the receiver.
+async function step(c,dir){
+  if(c.kids){for(const k of dir==='exec'?c.kids:[...c.kids].reverse())await step(k,dir);return}
+  if(dir==='exec'&&c.prepare)c.prepare(doc);
+  const i=c.slot(doc,dir),fresh=i>=doc.length;
+  render(fresh?i:-1);
+  await H.send('cmd','w'+i,c.verb(dir));
+  c.apply(doc,dir);
+  render(-1);
+  H.flash('w'+i);
+}
+function runNew(make,from){
+  H.run(async()=>{
+    const c=make();
+    if(!c.can(doc)){H.log(c.kids?'Playing the macro here would overflow or empty the six-word document, so the toolbar refused.':'This demo document holds six words. Delete one or undo first.');return}
+    cur=c;render(-1);
+    await H.send(from,'cmd',from==='mac'?'play':'execute()');
+    await step(c,'exec');
+    const branched=redo.length>0;
+    undo.push(c);redo.length=0;render(-1);
+    await H.send('cmd','uh','push');
+    let note='';
+    if(recording&&!c.kids){rec.push(c.copy());render(-1);await H.send('cmd','mac','copy');note=' A copy went into the macro.'}
+    if(c.kids)H.log(`The macro ran ${c.kids.length} fresh command copies in order. It is one entry in the history, so one Undo reverses all of them.${branched?' The redo stack was cleared.':''}`);
+    else H.log(`The toolbar made ${c.name} and called execute(). The command changed the document and went on the undo stack.${note}${branched?' Redo was cleared, because history has branched.':''}`);
+  });
+}
+btn.T.addEventListener('click',()=>runNew(()=>new Insert(WORDS[wi++%WORDS.length]),'tb'));
+btn.B.addEventListener('click',()=>runNew(()=>new Bold(),'tb'));
+btn.D.addEventListener('click',()=>runNew(()=>new Delete(),'tb'));
+btn.P.addEventListener('click',()=>{if(rec.length)runNew(()=>new Macro(rec.map(k=>k.copy())),'mac')});
+btn.U.addEventListener('click',()=>H.run(async()=>{
+  if(!undo.length)return;
+  await H.send('tb','uh','undo');
+  await H.send('u0','cmd','pop');
+  const c=undo.pop();cur=c;render(-1);
+  await step(c,'undo');
+  redo.push(c);render(-1);
+  await H.send('cmd','rh','push');
+  H.log(`Undo popped ${c.name} and called its undo(). It used what it saved to reverse itself, then moved to the redo stack.`);
+}));
+btn.R.addEventListener('click',()=>H.run(async()=>{
+  if(!redo.length)return;
+  await H.send('tb','rh','redo');
+  await H.send('r0','cmd','pop');
+  const c=redo.pop();cur=c;render(-1);
+  await step(c,'exec');
+  undo.push(c);render(-1);
+  await H.send('cmd','uh','push');
+  H.log(`Redo ran ${c.name} again and put it back on the undo stack. Same object, same arguments.`);
+}));
+btn.M.addEventListener('click',()=>H.run(async()=>{
+  recording=!recording;
+  if(recording){rec=[];H.log('Recording. Every command you run now is also copied into the macro.')}
+  else H.log(rec.length?`The macro holds ${rec.length} command copies. Play runs fresh copies of them as one command.`:'Nothing was recorded. Start again and run some commands.');
+  render(-1);
+}));
+render(-1);
+
+/* ---------- Job queue with a command log ---------- */
+const J=new Diagram($('#jq'),$('#jlog'));
+const JOBS=[['apples',3],['pears',2],['apples',-1],['plums',4],['pears',-1],['plums',-2],['apples',2],['pears',3]];
+let jn=0,crashed=false;
+const queue=[],jlogged=[],store={apples:0,pears:0,plums:0};
+const jb={A:$('#jA'),R:$('#jR'),C:$('#jC'),V:$('#jV')};
+const jl=j=>(j.n>0?'+':'−')+Math.abs(j.n);
+const jname=j=>`${jl(j)} ${j.item}`;
+function jrender(){
+  J.clear();
+  J.node('cl',{x:70,y:45,w:110,label:'Client'});
+  J.node('q',{x:260,y:45,w:140,label:'Queue',sub:`${queue.length} waiting`});
+  J.node('wk',{x:450,y:45,w:110,label:'Worker',sub:'Invoker',hub:1});
+  J.node('lg',{x:130,y:165,w:180,label:'Command log',sub:`on disk · ${jlogged.length}`});
+  J.node('st',{x:390,y:165,w:180,label:'Store',sub:crashed?'lost in crash':'in memory',cls:crashed?'acc':''});
+  J.edge('cl','q');J.edge('q','wk');J.edge('wk','lg');J.edge('wk','st',{label:'execute'});
+  if(queue.length)txt(J.gE,260,92,'next: '+jname(queue[0]));
+  txt(J.gE,16,238,'Log entries, oldest first','start');
+  const base=Math.max(0,jlogged.length-6);
+  if(base)txt(J.gE,504,238,`last 6 of ${jlogged.length}`,'end');
+  jlogged.slice(base).forEach((j,k)=>J.node('e'+(base+k),{x:55+k*82,y:285,w:74,label:jl(j),sub:j.item}));
+  if(!jlogged.length)txt(J.gE,260,290,'empty');
+  bars($('#jbars'),Object.keys(store).map(k=>({label:'Store: '+k,val:store[k],on:!crashed})),Math.max(8,...Object.values(store)));
+  jb.R.disabled=crashed||!queue.length;jb.C.disabled=crashed;jb.V.disabled=!crashed;jb.A.disabled=queue.length>=4;
+}
+jb.A.addEventListener('click',()=>J.run(async()=>{
+  if(queue.length>=4)return;
+  const [item,n]=JOBS[jn++%JOBS.length],j={item,n};
+  queue.push(j);
+  await J.send('cl','q','enqueue');jrender();J.flash('q');
+  J.log(`The client queued “${jname(j)}” as a command object. Nothing has run yet.`);
+}));
+jb.R.addEventListener('click',()=>J.run(async()=>{
+  if(crashed||!queue.length)return;
+  const j=queue.shift();jrender();
+  await J.send('q','wk','dequeue');
+  jlogged.push(j);jrender();
+  await J.send('wk','e'+(jlogged.length-1),'append');
+  await J.send('wk','st','execute()');
+  store[j.item]+=j.n;jrender();J.flash('st');
+  J.log(`The worker wrote “${jname(j)}” to the log, then executed it. Writing first means a crash can't lose it.`);
+}));
+jb.C.addEventListener('click',()=>J.run(async()=>{
+  if(crashed)return;
+  crashed=true;for(const k in store)store[k]=0;jrender();
+  J.log('Crash. The store lived in memory and is now empty. The queue and the command log were on disk and survived.');
+}));
+jb.V.addEventListener('click',()=>J.run(async()=>{
+  if(!crashed)return;
+  const base=Math.max(0,jlogged.length-6);
+  for(let i=0;i<jlogged.length;i++){
+    const j=jlogged[i];
+    await J.send(i>=base?'e'+i:'lg','st','replay');
+    store[j.item]+=j.n;
+    bars($('#jbars'),Object.keys(store).map(k=>({label:'Store: '+k,val:store[k],on:false})),Math.max(8,...Object.values(store)));
+  }
+  crashed=false;jrender();J.flash('st');
+  J.log(jlogged.length?`Replayed ${jlogged.length} logged commands in order. The store matches what it was before the crash.`:'The log was empty, so the empty store is already correct.');
+}));
+jrender();
+}
+</script>
+</body>
+</html>

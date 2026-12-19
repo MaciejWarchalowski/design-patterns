@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Singleton pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Singleton pattern: watch getInstance() hand every client the same object, break it with a public constructor or an unlocked race, see why global state makes tests depend on their order, code in TypeScript and Java, and the dependency injection alternative.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="singleton">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: every client gets the same instance -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 375" role="img" aria-label="Four clients, Checkout, Search, Emails and Admin, ask the AppConfig class for a configuration object. Below, the configuration objects that exist."></svg>
+      <figcaption>Click a client to make it ask for the config. Then let Admin change a setting and see who notices.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../creational/">Creational pattern</a></p>
+      <h1>Singleton</h1>
+      <p class="lede">Make sure a class has exactly one instance, and give everyone one well-known way to reach it. The class itself creates the instance and refuses to let anyone else.</p>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="How clients get the config">
+          <button id="hm1" type="button" aria-pressed="false">new AppConfig()</button>
+          <button id="hm2" type="button" aria-pressed="true">AppConfig.getInstance()</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <button id="hset" type="button" class="go">Admin switches currency</button>
+        <button id="hreset" type="button">Reset</button>
+      </div>
+      <div class="ctl">
+        <button id="hrace" type="button">Two threads call at once</button>
+        <label class="chip"><input id="hlock" type="checkbox" checked> Creation is locked</label>
+      </div>
+      <p class="small" id="hsee" aria-live="polite"></p>
+      <div class="bars" id="hbars"></div>
+      <ul class="log" id="hlog"><li>Click Checkout, Search, Emails or Admin in the diagram.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>One instance, one access point, and a real cost</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>Some things must exist exactly once in a program: one connection pool, one registry of plugins, one object that talks to a piece of hardware. If any code can call the constructor, nothing stops a second copy, and two copies can disagree. A global variable gives easy access but does not prevent a second instance.</p>
+        <h3>The fix</h3>
+        <p>Make the constructor private. Keep the one instance in a static field of the class, and expose a static <code>getInstance()</code> that creates it on first use and returns the same object every time after that. The class now controls both how many instances exist and how they are reached.</p>
+        <h3>The honest part</h3>
+        <p>Singleton is the most criticised of the GoF patterns. It is global state with a nicer name: any code can reach it and change it, the dependency is invisible in constructor signatures, and tests that share it start to depend on the order they run in, as the demo on the right shows. Lazy creation also needs care with threads; in JavaScript the same bug appears when an <code>async</code> initialiser is awaited by two callers at once. The usual modern answer keeps the "only one" part and drops the global access: create one instance at startup and pass it to whoever needs it, by hand or with a dependency injection container.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Singleton</dt><dd>Holds its sole instance in a static field, hides its constructor, and offers a static access method.</dd>
+          <dt>Client</dt><dd>Reaches the instance only through that method.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>There must be exactly one instance, and a second would be a bug, not just waste.</li>
+          <li>The sole instance may need to be a subclass, chosen without changing client code.</li>
+          <li>You can't pass the object in, for example in a framework hook you don't control. Otherwise, prefer passing it in.</li>
+        </ul>
+        <p class="mute">The GoF book's own examples include a system with one file system and one window manager. It also describes keeping a registry of named singletons, so the instance can be chosen at runtime.</p>
+      </div>
+      <figure>
+        <div class="ctl" style="margin-top:0">
+          <div class="seg" role="group" aria-label="How Checkout gets its config">
+            <button id="tm1" type="button" aria-pressed="true">Global getInstance()</button>
+            <button id="tm2" type="button" aria-pressed="false">Passed in</button>
+          </div>
+        </div>
+        <svg id="td" class="dg" viewBox="0 0 520 360" role="img" aria-label="Two unit tests, A and B, each use a Checkout. Either both Checkouts read one shared global AppConfig, or each test passes its own config in."></svg>
+        <div class="ctl">
+          <button id="tab" type="button" class="go">Run A, then B</button>
+          <button id="tba" type="button">Run B, then A</button>
+        </div>
+        <div class="bars" id="tbars"></div>
+        <figcaption>Try it: Test A sets the currency to EUR; Test B expects the default, USD. Run them in both orders, with the global singleton and with the config passed in.</figcaption>
+        <ul class="log" id="tlog"><li>Run the tests in either order.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Singleton examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="sc1">Config · TypeScript</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="sc2">Thread-safe · Java</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="sc1"><code>class AppConfig {
+  private static instance: AppConfig | undefined;
+  private values = new Map&lt;string, string&gt;([["currency", "USD"]]);
+
+  <span class="c">// Private, so `new AppConfig()` anywhere else is a compile error</span>
+  private constructor() {}
+
+  static getInstance(): AppConfig {
+    <span class="c">// Lazy: made on first use. JavaScript runs this on one thread,</span>
+    <span class="c">// so no lock is needed (Java or C# would need one).</span>
+    if (!AppConfig.instance) AppConfig.instance = new AppConfig();
+    return AppConfig.instance;
+  }
+
+  get(key: string) { return this.values.get(key); }
+  set(key: string, value: string) { this.values.set(key, value); }
+}
+
+console.log(AppConfig.getInstance() === AppConfig.getInstance());   <span class="c">// true</span>
+
+<span class="c">// Hidden dependency: Checkout reaches for global state itself</span>
+class CheckoutGlobal {
+  total(amount: number) {
+    return `${amount.toFixed(2)} ${AppConfig.getInstance().get("currency")}`;
+  }
+}
+
+<span class="c">// The alternative: depend on an interface and receive the instance.</span>
+<span class="c">// Still one instance in production, but each test can pass its own.</span>
+interface Settings { get(key: string): string | undefined; }
+
+class Checkout {
+  constructor(private settings: Settings) {}
+  total(amount: number) {
+    return `${amount.toFixed(2)} ${this.settings.get("currency")}`;
+  }
+}
+
+const checkout = new Checkout(AppConfig.getInstance());          <span class="c">// production</span>
+const inTest = new Checkout({ get: () =&gt; "EUR" });               <span class="c">// a test</span>
+console.log(new CheckoutGlobal().total(5), checkout.total(5), inTest.total(5));</code></pre>
+<pre id="sc2" hidden><code><span class="c">// 1. Eager: the JVM initialises the class once, and that is thread-safe</span>
+final class Registry {
+    private static final Registry INSTANCE = new Registry();
+    private Registry() {}
+    static Registry getInstance() { return INSTANCE; }
+}
+
+<span class="c">// 2. Lazy holder: Holder is loaded on the first getInstance() call. No locks.</span>
+final class Config {
+    private Config() {}
+    private static final class Holder {
+        static final Config INSTANCE = new Config();
+    }
+    static Config getInstance() { return Holder.INSTANCE; }
+}
+
+<span class="c">// 3. Enum: one instance, safe against reflection and serialization tricks</span>
+enum Clock {
+    INSTANCE;
+    long now() { return System.currentTimeMillis(); }
+}
+
+<span class="c">// Broken: two threads can both see null and both call the constructor</span>
+final class Naive {
+    private static Naive instance;
+    private Naive() {}
+    static Naive getInstance() {
+        if (instance == null) instance = new Naive();   <span class="c">// race</span>
+        return instance;
+    }
+}
+<span class="c">// Fixes: make getInstance() synchronized, use double-checked locking</span>
+<span class="c">// with a volatile field, or use one of the three forms above.</span></code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>Java's <code>Runtime.getRuntime()</code>:</strong> one <code>Runtime</code> object per JVM, reached through a static method.</li>
+          <li><strong>Spring:</strong> beans are singleton-scoped by default, but that means one per container, created and injected by the container. It's the "pass it in" alternative, not a static <code>getInstance()</code>.</li>
+          <li><strong>Angular services</strong> with <code>providedIn: 'root'</code>: one instance for the application's root injector.</li>
+          <li><strong>ES and Python modules</strong> are evaluated once and cached, so a module-level object acts as a singleton.</li>
+          <li><strong>Python's <code>logging.getLogger(name)</code></strong> returns the same logger for the same name: a registry of named singletons.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>Guarantees a single instance where a second would be a bug.</li>
+              <li>Created lazily, only if used.</li>
+              <li>The class controls access, and can later allow a few instances or return a subclass.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>Global mutable state.</strong> Any code can change it for everyone.</li>
+              <li>Hidden dependencies that don't appear in signatures.</li>
+              <li>Tests that share state and depend on their order.</li>
+              <li>Races in lazy creation under threads.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Singleton vs a static class</h3>
+        <p>A class with only static members also gives one global set of state. A singleton is an object, though: it can implement an interface, be passed as an argument, be replaced by a subclass, and be created lazily. If you never need any of those, a plain module of functions is simpler than either.</p>
+        <p class="tell"><b>Tell-tale sign:</b> would you ever pass it to a function? If not, you don't need an instance at all.</p>
+      </article>
+      <article>
+        <h3>Singleton vs <a href="../flyweight/">Flyweight</a></h3>
+        <p>Both share instances instead of making new ones. A singleton is one instance for the whole class. A flyweight factory keeps one shared instance per distinct value, such as one glyph object per character, and there can be thousands.</p>
+        <p class="tell"><b>Tell-tale sign:</b> one object in total, or one object per key?</p>
+      </article>
+      <article>
+        <h3>Singleton vs dependency injection</h3>
+        <p>Both can leave you with exactly one instance. A singleton enforces it inside the class and lets everyone fetch it. Injection creates one instance at startup and hands it to the objects that need it, so the dependency is visible and tests can pass a different one.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the class reach out for the object, or is the object handed to it?</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><a href="../abstract-factory/">Abstract Factory</a>, <a href="../builder/">Builder</a> and <a href="../prototype/">Prototype</a> registries are often singletons, since one per family or application is enough. So are <a href="../facade/">Facade</a> objects. Stateless <a href="../state/">State</a> objects can be shared singletons too.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../creational/">See all five creational patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,Diagram,bars,seg}=DP;
+
+/* ---------- Hero: getInstance() vs a public constructor ---------- */
+const CL=[['checkout','Checkout',70],['search','Search',197],['emails','Emails',323],['admin','Admin',450]];
+const NAME=Object.fromEntries(CL.map(([k,L])=>[k,L]));
+const CX=Object.fromEntries(CL.map(([k,,x])=>[k,x]));
+let mode='single',created=0,the=null,insts={},hold={};
+
+const hsvg=$('#hd');
+const hd=new Diagram(hsvg,$('#hlog'));
+function held(id){return Object.values(hold).includes(id)}
+function hDraw(){
+  hd.clear();
+  CL.forEach(([k,L,x])=>{
+    const g=hd.node(k,{x,y:55,w:110,label:L,sub:hold[k]?'holds #'+hold[k]:'no config'});
+    g.setAttribute('tabindex','0');g.setAttribute('role','button');
+    g.setAttribute('aria-label',L+' asks for the config');g.dataset.k=k;
+  });
+  hd.node('AC',{x:200,y:185,w:200,label:'AppConfig',sub:mode==='single'?'instance: '+(the?'#'+the:'null'):'public constructor',hub:1});
+  CL.forEach(([k])=>hd.edge(k,'AC',{dash:mode!=='single'}));
+  for(const o of Object.values(insts)){
+    const live=held(o.id)||o.id===the;
+    hd.node('I'+o.id,{x:o.x,y:320,w:116,label:'config #'+o.id,sub:'currency '+o.cur,cls:live?'':'ghost'});
+    hd.edge('AC','I'+o.id,{label:'new'});
+  }
+  const ad=hold.admin?insts[hold.admin].cur:null;
+  const see=CL.filter(([k])=>hold[k]&&hold[k]===hold.admin).length;
+  $('#hsee').textContent='What each client sees: '+CL.map(([k,L])=>`${L} ${hold[k]?insts[hold[k]].cur:'nothing'}`).join(' · ');
+  bars($('#hbars'),[
+    {label:'Constructor calls',val:created,on:created>1},
+    {label:"Clients sharing Admin's config",val:ad?see:0}
+  ],Math.max(6,created));
+}
+function resetState(){created=0;the=null;insts={};hold={}}
+function call(k){
+  hd.run(async()=>{
+    if(mode==='single'){
+      await hd.send(k,'AC','getInstance()');
+      if(!the){
+        created++;the=created;insts[the]={id:the,cur:'USD',x:200};
+        hDraw();
+        await hd.send('AC','I'+the,'new');
+        hd.log(`First call: ${NAME[k]} found no instance, so getInstance() created #${the} and stored it.`);
+      }else{
+        hd.flash('AC');
+        hd.log(`${NAME[k]} got the existing #${the} back. No constructor ran.`);
+      }
+      await hd.send('AC',k,'#'+the);
+      hold[k]=the;hDraw();
+    }else{
+      await hd.send(k,'AC','new');
+      created++;const id=created,prev=hold[k];
+      hold[k]=id;
+      if(prev&&!held(prev))delete insts[prev];
+      insts[id]={id,cur:'USD',x:CX[k]};
+      hDraw();
+      await hd.send('AC','I'+id,'');
+      const live=Object.keys(insts).length;
+      hd.log(`${NAME[k]} called new AppConfig() and got its own #${id}. There ${live===1?'is':'are'} now ${live} live config${live===1?'':'s'}, free to disagree.`);
+    }
+  });
+}
+hsvg.addEventListener('click',e=>{const g=e.target.closest('[data-k]');if(g)call(g.dataset.k)});
+hsvg.addEventListener('keydown',e=>{const g=e.target.closest('[data-k]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();call(g.dataset.k)}});
+$('#hset').addEventListener('click',()=>{
+  hd.run(async()=>{
+    const id=hold.admin;
+    if(!id){hd.log('Admin has no config yet. Click Admin in the diagram first.');return}
+    const cur=insts[id].cur==='EUR'?'USD':'EUR';
+    await hd.send('admin','I'+id,'currency = '+cur);
+    insts[id].cur=cur;hDraw();
+    const others=CL.filter(([k])=>k!=='admin'&&hold[k]);
+    const same=others.filter(([k])=>hold[k]===id).length;
+    if(mode==='single')hd.log(`Admin changed #${id}. Every client that asked holds #${id}, so ${same} other${same===1?'':'s'} saw ${cur} at once. Convenient, and also global mutable state: any code can change it for everyone.`);
+    else{
+      const differ=others.filter(([k])=>insts[hold[k]].cur!==cur).length;
+      hd.log(differ
+        ?`Admin changed its own #${id} to ${cur}. ${differ} other client${differ===1?' still sees':'s still see'} ${cur==='EUR'?'USD':'EUR'}, so the app now disagrees with itself.`
+        :`Admin changed its own #${id}. ${others.length?'The others happen to agree for now, but':'No other client has a config yet, and'} nothing keeps separate instances in step.`);
+    }
+  });
+});
+$('#hreset').addEventListener('click',()=>{resetState();hd.run(async()=>{hDraw();hd.log('No config objects exist yet.')})});
+$('#hrace').addEventListener('click',()=>{
+  if(mode!=='single'){hd.log('Switch to getInstance() first. With a public constructor every call makes a new object anyway.');return}
+  const lock=$('#hlock').checked;
+  resetState();
+  hd.run(async()=>{
+    hDraw();
+    await Promise.all([hd.send('checkout','AC','getInstance()'),hd.send('admin','AC','getInstance()')]);
+    if(!lock){
+      created=2;insts[1]={id:1,cur:'USD',x:200};insts[2]={id:2,cur:'USD',x:380};
+      hDraw();hd.sub('AC','both saw null');
+      await Promise.all([hd.send('AC','I1','new'),hd.send('AC','I2','new')]);
+      the=2;hold.checkout=1;hold.admin=2;
+      await Promise.all([hd.send('AC','checkout','#1'),hd.send('AC','admin','#2')]);
+      hDraw();
+      hd.log('Both threads checked the field before either had stored an instance, so the constructor ran twice. Checkout holds #1, Admin holds #2, and the class keeps #2.');
+    }else{
+      created=1;the=1;insts[1]={id:1,cur:'USD',x:200};
+      hDraw();
+      await hd.send('AC','I1','new');
+      hold.checkout=1;hold.admin=1;
+      await Promise.all([hd.send('AC','checkout','#1'),hd.send('AC','admin','#1')]);
+      hDraw();
+      hd.log('With the lock, the second thread waited until the first had stored #1, then got the same object. One constructor call.');
+    }
+  });
+});
+const mb=[$('#hm1'),$('#hm2')];
+function setMode(m){
+  mode=m;seg(mb,m==='single'?mb[1]:mb[0]);resetState();
+  hd.run(async()=>{
+    hDraw();
+    hd.log(m==='single'
+      ?'The constructor is private. Clients must call getInstance(), which always returns the one stored object.'
+      :'The constructor is public, so every client that wants a config makes its own.');
+  });
+}
+mb[0].addEventListener('click',()=>setMode('naive'));
+mb[1].addEventListener('click',()=>setMode('single'));
+hDraw();
+
+/* ---------- Second figure: shared global state makes tests order-dependent ---------- */
+const td=new Diagram($('#td'),$('#tlog'));
+let tm='global';
+const res={global:{ab:null,ba:null},injected:{ab:null,ba:null}};
+const TEST={A:{x:90,cur:'EUR',sub:'sets EUR'},B:{x:430,cur:'USD',sub:'expects USD'}};
+function tDraw(){
+  td.clear();
+  for(const t of ['A','B']){
+    td.node('T'+t,{x:TEST[t].x,y:55,w:150,label:'Test '+t,sub:TEST[t].sub});
+    td.node('K'+t,{x:TEST[t].x,y:180,w:130,label:'Checkout'});
+    td.edge('T'+t,'K'+t,{label:'total(5)'});
+  }
+  if(tm==='global'){
+    td.node('cfg',{x:260,y:305,w:170,label:'AppConfig',sub:'currency USD',hub:1});
+    td.edge('KA','cfg',{label:'getInstance()'});td.edge('KB','cfg',{label:'getInstance()'});
+    td.edge('TA','cfg',{dash:1});
+  }else{
+    for(const t of ['A','B']){
+      td.node('cfg'+t,{x:TEST[t].x,y:305,w:150,label:'Config',sub:'currency '+(t==='A'?'EUR':'USD')});
+      td.edge('K'+t,'cfg'+t,{label:'passed in'});
+    }
+  }
+  tBars();
+}
+function tBars(){
+  const r=res[tm];
+  bars($('#tbars'),[
+    {label:'A then B: tests passing'+(r.ab==null?' (not run)':''),val:r.ab??0,on:r.ab===1},
+    {label:'B then A: tests passing'+(r.ba==null?' (not run)':''),val:r.ba??0,on:r.ba===1}
+  ],2);
+}
+async function runTest(t,state){
+  const T=TEST[t],g=tm==='global';
+  td.cls('T'+t,'acc',false);
+  if(g&&t==='A'){await td.send('TA','cfg','currency = EUR');state.cur='EUR';td.sub('cfg','currency EUR')}
+  await td.send('T'+t,'K'+t,'total(5)');
+  const cfg=g?'cfg':'cfg'+t;
+  await td.send('K'+t,cfg,g?'getInstance()':'get()');
+  const got=g?state.cur:T.cur;
+  const pass=got===T.cur;
+  await td.send('K'+t,'T'+t,'5.00 '+got);
+  td.sub('T'+t,pass?'pass':'FAIL: got '+got);
+  td.cls('T'+t,'acc',!pass);
+  return pass;
+}
+function run(order){
+  const key=order==='AB'?'ab':'ba',m=tm;
+  td.run(async()=>{
+    tDraw();
+    const state={cur:'USD'};   // a fresh test process: the singleton starts with defaults
+    let passed=0;
+    for(const t of order)if(await runTest(t,state))passed++;
+    res[m][key]=passed;
+    tBars();
+    if(m==='global'){
+      td.log(passed===2
+        ?`Order ${order[0]} then ${order[1]}: both pass, because B ran before A changed the shared config. Now try the other order.`
+        :`Order ${order[0]} then ${order[1]}: B fails. A set the currency on the one global AppConfig and never reset it, so B saw EUR.`);
+    }else{
+      td.log(`Order ${order[0]} then ${order[1]}: both pass. Each test built its own config and passed it in, so nothing leaked between them.`);
+    }
+  });
+}
+$('#tab').addEventListener('click',()=>run('AB'));
+$('#tba').addEventListener('click',()=>run('BA'));
+const tb=[$('#tm1'),$('#tm2')];
+tb[0].addEventListener('click',()=>{tm='global';seg(tb,tb[0]);td.run(async()=>{tDraw();td.log('Checkout calls AppConfig.getInstance() itself. Both tests share the one instance.')})});
+tb[1].addEventListener('click',()=>{tm='injected';seg(tb,tb[1]);td.run(async()=>{tDraw();td.log("Checkout takes its config as a constructor argument. Each test passes its own.")})});
+tDraw();
+}
+</script>
+</body>
+</html>

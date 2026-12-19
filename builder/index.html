@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Builder pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Builder pattern: one director drives HTML, Markdown, text and stats builders step by step, a telescoping constructor next to a fluent builder, code in TypeScript, and how it differs from Abstract Factory, Template Method and Factory Method.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="builder">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: one director, interchangeable builders -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 400" role="img" aria-label="The client hands a builder to the director. The director calls title, section and table on the builder. The client then asks the builder for the finished product."></svg>
+      <figcaption>The director's three steps never change. Swap the builder and the same steps produce a different product.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../creational/">Creational pattern</a></p>
+      <h1>Builder</h1>
+      <p class="lede">Separate how a complex object is put together from what it ends up looking like. The same construction steps, run against a different builder, give a different result.</p>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Builder">
+          <button id="hb1" type="button" data-b="html" aria-pressed="false">HTML</button>
+          <button id="hb2" type="button" data-b="md" aria-pressed="true">Markdown</button>
+          <button id="hb3" type="button" data-b="text" aria-pressed="false">Plain text</button>
+          <button id="hb4" type="button" data-b="stats" aria-pressed="false">Stats</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <button id="hrun" type="button" class="go">Run the director</button>
+        <button id="hstep" type="button">One step</button>
+      </div>
+      <div class="code"><header><span id="hpt">Product: Markdown string</span></header><pre id="hout" style="min-height:262px"></pre></div>
+      <ul class="log" id="hlog"><li>Pick a builder, then run the director or step through it.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>The steps stay fixed; the builder decides what they make</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>Some objects are assembled from many parts, and the same assembly sequence should be able to produce different representations: a report as HTML, as Markdown, or as a summary of counts. If the sequence lives inside each output format, you copy it for every format. If it lives in a constructor, you get long lists of positional arguments that nobody can read.</p>
+        <h3>The fix</h3>
+        <p>Name the steps in a <em>builder</em> interface: <code>title()</code>, <code>section()</code>, <code>table()</code>. Each concrete builder turns those steps into its own representation and keeps the work in progress to itself. An optional <em>director</em> owns the order of the steps. The client picks a builder, passes it to the director, and then takes the result from the builder, because only the builder knows what type the product is.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Builder</dt><dd>Declares the construction steps.</dd>
+          <dt>ConcreteBuilder</dt><dd>Implements the steps for one representation, tracks the parts and returns the result.</dd>
+          <dt>Director</dt><dd>Calls the steps in the right order. Knows nothing about the output.</dd>
+          <dt>Product</dt><dd>The finished object. Products of different builders need not share a type.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>The process of building an object should not depend on its parts or how they are joined.</li>
+          <li>The same process must produce different representations.</li>
+          <li>An object has many optional settings, or must be immutable once built. This is the fluent form on the right, made popular by <em>Effective Java</em>.</li>
+        </ul>
+        <p class="mute">The GoF book's own example is a reader for RTF documents. As it parses, it calls a text converter for each token, and different converters produce plain ASCII, TeX, or an editable text widget from the same input.</p>
+      </div>
+      <figure>
+        <svg id="td" class="dg" viewBox="0 0 520 330" role="img" aria-label="Top: the six positional arguments of a telescoping constructor. Below: optional builder steps feeding a builder, which builds an HttpRequest."></svg>
+        <div class="demo">
+          <label class="chk"><input id="to1" type="checkbox"> POST instead of GET</label>
+          <label class="chk"><input id="to2" type="checkbox"> Add a header</label>
+          <label class="chk"><input id="to3" type="checkbox"> Send a body</label>
+          <label class="chk"><input id="to4" type="checkbox"> Timeout 5 s</label>
+          <label class="chk"><input id="to5" type="checkbox"> Retry 3 times</label>
+          <button id="tbuild" type="button" class="go">build()</button>
+        </div>
+        <p class="small" style="margin-top:12px">Constructor call:<br><code id="tc1"></code></p>
+        <p class="small">Builder call:<br><code id="tc2"></code></p>
+        <div class="bars" id="tbars"></div>
+        <figcaption>Try it: tick a late option, such as a retry, and watch the constructor fill up with <code>undefined</code>. Send a body without POST, then press <code>build()</code>.</figcaption>
+        <ul class="log" id="tlog"><li>Tick an option to add a builder step.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Builder examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="bc1">Director · TypeScript</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="bc2">Fluent · TypeScript</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="bc1"><code><span class="c">// Builder: the steps every representation supports</span>
+interface ReportBuilder {
+  title(text: string): void;
+  section(heading: string, body: string): void;
+  table(rows: string[][]): void;
+}
+
+<span class="c">// Director: knows the order of the steps, not the output format</span>
+function quarterlyReport(b: ReportBuilder): void {
+  b.title("Q3 report");
+  b.section("Summary", "Revenue grew 12%.");
+  b.table([["Region", "Sales"], ["North", "120"], ["South", "95"]]);
+}
+
+class MarkdownBuilder implements ReportBuilder {
+  private lines: string[] = [];
+  title(t: string) { this.lines.push(`# ${t}`, ""); }
+  section(h: string, body: string) { this.lines.push(`## ${h}`, body, ""); }
+  table([head, ...rows]: string[][]) {
+    const row = (r: string[]) =&gt; `| ${r.join(" | ")} |`;
+    this.lines.push(row(head), row(head.map(() =&gt; "---")), ...rows.map(row));
+  }
+  getResult(): string { return this.lines.join("\n"); }
+}
+
+<span class="c">// Same steps, a completely different kind of product</span>
+class StatsBuilder implements ReportBuilder {
+  private stats = { sections: 0, tables: 0, rows: 0 };
+  title() {}
+  section() { this.stats.sections++; }
+  table(rows: string[][]) {
+    this.stats.tables++;
+    this.stats.rows += rows.length - 1;
+  }
+  getResult() { return { ...this.stats }; }
+}
+
+<span class="c">// The client picks the builder, and asks the builder (not the director)</span>
+<span class="c">// for the result, because only it knows the product's type</span>
+const md = new MarkdownBuilder();
+quarterlyReport(md);
+console.log(md.getResult());
+
+const stats = new StatsBuilder();
+quarterlyReport(stats);
+console.log(stats.getResult());   <span class="c">// { sections: 1, tables: 1, rows: 2 }</span></code></pre>
+<pre id="bc2" hidden><code>type Method = "GET" | "POST";
+
+class HttpRequest {
+  <span class="c">// Private: the only way to get an HttpRequest is through the builder</span>
+  private constructor(
+    readonly url: string,
+    readonly method: Method,
+    readonly headers: Readonly&lt;Record&lt;string, string&gt;&gt;,
+    readonly body: string | undefined,
+    readonly timeoutMs: number,
+    readonly retries: number,
+  ) {}
+
+  static builder(url: string) { return new HttpRequest.Builder(url); }
+
+  static Builder = class {
+    private _method: Method = "GET";
+    private _headers: Record&lt;string, string&gt; = {};
+    private _body?: string;
+    private _timeoutMs = 30_000;
+    private _retries = 0;
+    constructor(private readonly url: string) {}
+
+    <span class="c">// Each step names what it sets and returns the builder for chaining</span>
+    method(m: Method) { this._method = m; return this; }
+    header(name: string, value: string) { this._headers[name] = value; return this; }
+    body(b: string) { this._body = b; return this; }
+    timeout(ms: number) { this._timeoutMs = ms; return this; }
+    retries(n: number) { this._retries = n; return this; }
+
+    <span class="c">// Checks the whole object once, then hands out an immutable result</span>
+    build(): HttpRequest {
+      if (this._body !== undefined &amp;&amp; this._method === "GET")
+        throw new Error("A GET request can't have a body");
+      return new HttpRequest(this.url, this._method, Object.freeze({ ...this._headers }),
+                             this._body, this._timeoutMs, this._retries);
+    }
+  };
+}
+
+const req = HttpRequest.builder("https://api.example.com/orders")
+  .method("POST")
+  .body('{"sku":"A-1"}')
+  .timeout(5_000)
+  .build();
+<span class="c">// versus: new HttpRequest(url, "POST", undefined, '{"sku":"A-1"}', 5000)</span>
+console.log(req.method, req.timeoutMs);</code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>Java's <code>StringBuilder</code>:</strong> append many parts, then call <code>toString()</code> once.</li>
+          <li><strong>HTTP clients:</strong> <code>java.net.http.HttpRequest.newBuilder()</code> and OkHttp's <code>Request.Builder</code> end in <code>build()</code>.</li>
+          <li><strong>Lombok's <code>@Builder</code></strong> generates a fluent builder for a Java class.</li>
+          <li><strong>Protocol Buffers:</strong> generated Java messages are immutable and made with <code>Person.newBuilder().setName("Ada").build()</code>.</li>
+          <li><strong>SQL query builders</strong> such as Knex and jOOQ assemble a query from chained calls.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>Different representations from one construction process.</li>
+              <li>The assembly code lives in one place.</li>
+              <li>Fine control: the product is built step by step.</li>
+              <li>Readable call sites and immutable results.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li>An extra class for every kind of product.</li>
+              <li>A director is overkill when there is only one format.</li>
+              <li>Required fields can be forgotten until <code>build()</code> fails at runtime. Take them in the builder's constructor instead.</li>
+              <li>Reusing a builder after <code>build()</code> can leak state into the next product.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Builder vs <a href="../abstract-factory/">Abstract Factory</a></h3>
+        <p>An abstract factory returns each product immediately and is about keeping a family of products consistent. A builder makes one complex product over several calls and returns it as the final step.</p>
+        <p class="tell"><b>Tell-tale sign:</b> do you get an object back from every call, or only from the last one?</p>
+      </article>
+      <article>
+        <h3>Builder vs <a href="../template-method/">Template Method</a></h3>
+        <p>A director fixes the order of steps, much like a template method fixes the skeleton of an algorithm. The difference is where the steps live: a director calls them on a separate builder object that you pass in, while a template method calls steps that a subclass overrides.</p>
+        <p class="tell"><b>Tell-tale sign:</b> are the changing steps on another object (Builder), or in a subclass of the same one (Template Method)?</p>
+      </article>
+      <article>
+        <h3>Builder vs <a href="../factory-method/">Factory Method</a></h3>
+        <p>A factory method answers "which class should I create?" in a single call. A builder answers "how do I put this together?" and is worth it only when construction takes several steps or many options.</p>
+        <p class="tell"><b>Tell-tale sign:</b> if one call with a few arguments would do, you don't need a builder.</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Builder + <a href="../composite/">Composite</a>:</strong> builders often assemble composite trees, such as a document or a syntax tree. <strong>+ <a href="../interpreter/">Interpreter</a>:</strong> a parser that calls a builder for each token can produce the tree an interpreter then evaluates. <strong>+ <a href="../singleton/">Singleton</a>:</strong> a stateless director can be shared.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../creational/">See all five creational patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars,seg}=DP;
+
+/* ---------- Hero: one director, four builders ---------- */
+const PARTS=['title','section','table'];
+const BUILDERS={
+  html:{name:'HtmlBuilder',type:'string of HTML',parts:{
+    title:['<h1>Q3 report</h1>'],
+    section:['<h2>Summary</h2>','<p>Revenue grew 12%.</p>'],
+    table:['<table>','  <tr><th>Region</th><th>Sales</th></tr>','  <tr><td>North</td><td>120</td></tr>','  <tr><td>South</td><td>95</td></tr>','</table>']}},
+  md:{name:'MarkdownBuilder',type:'Markdown string',parts:{
+    title:['# Q3 report',''],
+    section:['## Summary','Revenue grew 12%.',''],
+    table:['| Region | Sales |','| --- | --- |','| North | 120 |','| South | 95 |']}},
+  text:{name:'TextBuilder',type:'plain-text string',parts:{
+    title:['Q3 REPORT','=========',''],
+    section:['Summary','Revenue grew 12%.',''],
+    table:['Region   Sales','North      120','South       95']}},
+  stats:{name:'StatsBuilder',type:'stats object'}
+};
+function output(k,done){
+  if(k==='stats'){
+    const s={sections:0,tables:0,rows:0};
+    if(done.includes('section'))s.sections=1;
+    if(done.includes('table')){s.tables=1;s.rows=2}
+    return `{ sections: ${s.sections}, tables: ${s.tables}, rows: ${s.rows} }`;
+  }
+  return done.flatMap(p=>BUILDERS[k].parts[p]).join('\n');
+}
+
+const hd=new Diagram($('#hd'),$('#hlog'));
+const hsvg=$('#hd');
+const hst=mk('g',{});hsvg.insertBefore(hst,hd.gN);
+mk('text',{x:20,y:158,class:'ft'},hst).textContent="The director's steps";
+mk('text',{x:20,y:322,class:'ft'},hst).textContent="The client's step";
+hd.node('cl',{x:90,y:55,w:150,label:'Client',sub:'picks a builder'});
+hd.node('dir',{x:370,y:55,w:200,label:'Director',sub:'quarterlyReport()',hub:1});
+hd.node('b',{x:370,y:205,w:200,label:'Builder',sub:'MarkdownBuilder'});
+hd.node('p',{x:370,y:350,w:200,label:'Product',sub:'Markdown string'});
+hd.edge('cl','dir',{label:'construct(b)'});
+hd.edge('dir','b');
+hd.edge('b','p',{label:'creates'});
+hd.edge('cl','b',{dash:1,label:'getResult()'});
+const SN=['1 · title()','2 · section()','3 · table()','4 · getResult()'];
+SN.forEach((l,i)=>hd.node('s'+i,{x:95,y:i<3?185+i*48:350,w:150,h:38,label:l}));
+
+let bk='md',rb='md',planned=4,done=[...PARTS];
+function show(final){
+  $('#hout').textContent=done.length?output(rb,done):'(empty)';
+  $('#hpt').textContent=final?'Product: '+BUILDERS[rb].type:'Inside '+BUILDERS[rb].name+' (work in progress)';
+}
+show(true);
+
+function reset(){
+  rb=bk;done=[];
+  for(let i=0;i<4;i++){hd.cls('s'+i,'ghost',true);hd.cls('s'+i,'acc',false)}
+  hd.sub('b',BUILDERS[rb].name);
+  hd.sub('p','not built yet');
+  show(false);
+}
+async function act(i){
+  const B=BUILDERS[rb];
+  hd.cls('s'+i,'ghost',false);hd.cls('s'+i,'acc',true);
+  if(i===0)await hd.send('cl','dir','construct(b)');
+  if(i<3){
+    await hd.send('dir','b',PARTS[i]+'()');
+    done.push(PARTS[i]);
+    hd.sub('b',`${B.name} · ${i+1} of 3`);
+    show(false);
+    hd.log([
+      `The client handed a ${B.name} to the director, which called title(). The director has no idea what format it is making.`,
+      `section() added a heading and a paragraph to the builder's work in progress.`,
+      `table() added the rows. The client still has no product: the parts live inside the builder.`
+    ][i]);
+  }else{
+    await hd.send('cl','b','getResult()');
+    await hd.send('b','p',rb==='stats'?'{…}':'string');
+    hd.sub('p',B.type);
+    show(true);
+    hd.log(rb==='stats'
+      ?'The client asked the builder for the result and got an object of counts, not text at all. Same three steps, an unrelated product.'
+      :`The client asked the builder, not the director, for the result: a ${B.type}. Only the builder knows the product's type.`);
+  }
+  hd.cls('s'+i,'acc',false);
+}
+function queue(i){hd.run(()=>act(i))}
+function queueReset(){planned=0;hd.run(async()=>reset())}
+$('#hstep').addEventListener('click',()=>{if(planned>=4)queueReset();queue(planned++)});
+$('#hrun').addEventListener('click',()=>{if(planned>=4)queueReset();while(planned<4)queue(planned++)});
+const hb=[$('#hb1'),$('#hb2'),$('#hb3'),$('#hb4')];
+hb.forEach(b=>b.addEventListener('click',()=>{
+  if(b.dataset.b===bk)return;
+  bk=b.dataset.b;seg(hb,b);
+  queueReset();
+  hd.run(async()=>{hd.flash('b');hd.log(`Swapped in a ${BUILDERS[bk].name}. The director's code did not change. Run it to see the new product.`)});
+}));
+
+/* ---------- Second figure: telescoping constructor vs fluent builder ---------- */
+const td=new Diagram($('#td'),$('#tlog'));
+const tsvg=$('#td');
+const tst=mk('g',{});tsvg.insertBefore(tst,td.gN);
+mk('text',{x:12,y:24,class:'ft'},tst).textContent='Telescoping constructor: arguments by position';
+mk('text',{x:12,y:162,class:'ft'},tst).textContent='Builder: optional named steps, checked in build()';
+// [key, slot label, constructor value, builder call]
+const SLOT=[
+  ['url','url','"/orders"',''],
+  ['method','method','"POST"','.method("POST")'],
+  ['headers','headers','{ Accept: "application/json" }','.header("Accept", "application/json")'],
+  ['body','body',`'{"sku":"A-1"}'`,`.body('{"sku":"A-1"}')`],
+  ['timeout','timeout','5000','.timeout(5000)'],
+  ['retries','retries','3','.retries(3)']
+];
+const SHORT={url:'/orders',method:'POST',headers:'{…}',body:'{sku…}',timeout:'5000',retries:'3'};
+const CHIP={method:'method()',headers:'header()',body:'body()',timeout:'timeout()',retries:'retries()'};
+const opt={method:false,headers:false,body:false,timeout:false,retries:false};
+SLOT.forEach(([k,l],i)=>td.node('k_'+k,{x:50+i*84,y:72,w:78,label:l,sub:''}));
+const OK=Object.keys(CHIP);
+OK.forEach((k,i)=>{
+  const g=td.node('o_'+k,{x:58+i*101,y:205,w:92,h:36,label:CHIP[k],cls:'ghost'});
+  g.setAttribute('tabindex','0');g.setAttribute('role','button');
+  g.setAttribute('aria-label','Toggle the '+CHIP[k]+' step');g.dataset.k=k;
+});
+td.node('b',{x:130,y:290,w:170,label:'Builder',sub:'url set',hub:1});
+td.node('r',{x:390,y:290,w:170,label:'HttpRequest',sub:'not built'});
+td.edge('b','r',{label:'build()'});
+const BOX={method:$('#to1'),headers:$('#to2'),body:$('#to3'),timeout:$('#to4'),retries:$('#to5')};
+
+function tShow(){
+  const last=SLOT.reduce((m,[k],i)=>(i===0||opt[k])?i:m,0);
+  let ph=0;
+  SLOT.forEach(([k],i)=>{
+    const set=i===0||opt[k],id='k_'+k;
+    const hole=!set&&i<last;if(hole)ph++;
+    td.cls(id,'acc',hole);td.cls(id,'ghost',!set&&!hole);
+    td.sub(id,set?SHORT[k]:hole?'undefined':'omitted');
+  });
+  OK.forEach(k=>td.cls('o_'+k,'ghost',!opt[k]));
+  $('#tc1').textContent='new HttpRequest('+SLOT.slice(0,last+1).map(([k,,v],i)=>i===0||opt[k]?v:'undefined').join(', ')+')';
+  $('#tc2').textContent='HttpRequest.builder("/orders")'+SLOT.slice(1).filter(([k])=>opt[k]).map(s=>s[3]).join('')+'.build()';
+  const n=OK.filter(k=>opt[k]).length;
+  td.sub('b',n?`url + ${n} option${n>1?'s':''}`:'url set');
+  bars($('#tbars'),[
+    {label:'Constructor: arguments matched by position',val:last+1,on:true},
+    {label:'Constructor: undefined placeholders',val:ph,on:ph>0},
+    {label:'Builder: arguments matched by position',val:1}
+  ],6);
+  return {last,ph};
+}
+function toggle(k){
+  opt[k]=BOX[k].checked;
+  td.cls('r','acc',false);td.sub('r','not built');
+  const r=tShow();
+  td.run(async()=>{
+    if(opt[k]){
+      await td.send('o_'+k,'b',SLOT.find(s=>s[0]===k)[3].slice(1).replace(/\(.*\)/,'(…)'));
+      td.log(r.ph
+        ?`Added ${CHIP[k]} to the builder. The constructor needs ${r.ph} undefined placeholder${r.ph>1?'s':''} to reach the same argument.`
+        :`Added ${CHIP[k]} to the builder. The constructor call grew to ${r.last+1} positional arguments.`);
+    }else td.log(`Removed ${CHIP[k]}. The builder just skips the step and uses its default.`);
+  });
+}
+for(const k of OK)BOX[k].addEventListener('change',()=>toggle(k));
+tsvg.addEventListener('click',e=>{const g=e.target.closest('[data-k]');if(g){BOX[g.dataset.k].click()}});
+tsvg.addEventListener('keydown',e=>{const g=e.target.closest('[data-k]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();BOX[g.dataset.k].click()}});
+$('#tbuild').addEventListener('click',()=>{
+  const bad=opt.body&&!opt.method,n=OK.filter(k=>opt[k]).length;
+  td.run(async()=>{
+    await td.send('b','r','build()');
+    td.cls('r','acc',bad);
+    td.sub('r',bad?'rejected':'built, frozen');
+    td.log(bad
+      ?"build() threw: a GET request can't have a body. The builder checked the whole request before any HttpRequest existed."
+      :`build() checked the combination and returned an immutable HttpRequest with ${n} option${n===1?'':'s'} set.`);
+  });
+});
+tShow();
+}
+</script>
+</body>
+</html>

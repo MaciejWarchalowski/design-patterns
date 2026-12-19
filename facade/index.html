@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facade pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Facade pattern: place an order with and without an OrderFacade, see that clients can still bypass it, TypeScript code, and how it differs from Mediator and Adapter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="facade">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="fd" class="dg" viewBox="0 0 520 400" role="img" aria-label="A client calls one OrderFacade, which calls Inventory, Payments, Shipping and Mailer; without the facade the client calls all four itself"></svg>
+      <figcaption>Place an order with the facade, then switch it off and place another.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../structural/">Structural pattern</a></p>
+      <h1>Facade</h1>
+      <p class="lede">Give a set of subsystem classes one higher-level interface, so the subsystem is easier to use from outside.</p>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Facade">
+          <button id="fw" type="button" aria-pressed="true">With facade</button>
+          <button id="fo" type="button" aria-pressed="false">Without facade</button>
+        </div>
+        <button id="fgo" type="button" class="go">Place an order</button>
+      </div>
+      <div class="bars" id="fbars"></div>
+      <ul class="log" id="flog"><li>Place an order with and without the facade.</li></ul>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>One simple front door, while the side doors stay open</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>To place an order, client code has to reserve stock, charge a card, book shipping and send an email, in the right order and with the right error handling. Every client repeats that sequence and depends on four classes.</p>
+        <h3>The fix</h3>
+        <p>An <code>OrderFacade</code> offers one method, <code>placeOrder()</code>, and makes the subsystem calls itself. The subsystem classes don't know the facade exists, and nothing flows back from them to it. Clients that need the details can still use the subsystem directly.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Facade</dt><dd>Knows which subsystem classes handle a request and delegates to them.</dd>
+          <dt>Subsystem classes</dt><dd>Do the real work. They have no reference to the facade.</dd>
+          <dt>Client</dt><dd>Talks to the facade instead of to the subsystem.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>You want a simple default way into a complex subsystem.</li>
+          <li>Clients depend on many implementation classes, and you want to cut those dependencies.</li>
+          <li>You're layering a system and want one entry point per layer.</li>
+        </ul>
+        <p class="mute">The GoF book's example is a <code>Compiler</code> class in front of a scanner, parser, code generator and other compiler parts. Most clients just want to compile; a few tools need the parts.</p>
+      </div>
+      <figure>
+        <svg id="bd" class="dg" viewBox="0 0 520 340" role="img" aria-label="A shop page uses the OrderFacade, while an admin tool calls Payments directly to issue a refund"></svg>
+        <div class="ctl">
+          <button id="b1" type="button">Shop page: place order</button>
+          <button id="b2" type="button">Admin tool: refund</button>
+        </div>
+        <figcaption>A facade adds a door; it doesn't lock the others. The admin tool needs a refund, which the facade doesn't offer, so it calls Payments itself.</figcaption>
+        <ul class="log" id="blog"><li>Try both clients.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header><span>TypeScript</span><button type="button" class="cp">Copy</button></header>
+<pre><code><span class="c">// Subsystem: usable on its own, unaware of the facade</span>
+class Inventory { reserve(sku: string, qty: number) { /* … */ } }
+class Payments  { charge(card: string, cents: number) { return "txn_81"; }
+                  refund(txn: string) { /* … */ } }
+class Shipping  { schedule(address: string) { return "TRK-55"; } }
+class Mailer    { send(to: string, body: string) { /* … */ } }
+
+type Order = { sku: string; qty: number; card: string;
+               cents: number; address: string; email: string };
+
+class OrderFacade {
+  constructor(private inv  = new Inventory(), private pay  = new Payments(),
+              private ship = new Shipping(),  private mail = new Mailer()) {}
+
+  placeOrder(o: Order) {
+    this.inv.reserve(o.sku, o.qty);
+    const txn      = this.pay.charge(o.card, o.cents);
+    const tracking = this.ship.schedule(o.address);
+    this.mail.send(o.email, `Paid (${txn}), tracking ${tracking}`);
+    return tracking;
+  }
+}
+
+<span class="c">// Most clients: one call instead of four, always in the right order</span>
+new OrderFacade().placeOrder(order);
+
+<span class="c">// A client with special needs can still go straight to the subsystem</span>
+new Payments().refund("txn_81");</code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>SLF4J,</strong> the "Simple Logging Facade for Java", in front of Logback, Log4j and others.</li>
+          <li><strong>jQuery</strong> in front of inconsistent browser DOM APIs.</li>
+          <li><strong>Service layers</strong> in web apps, in front of repositories, gateways and queues.</li>
+          <li><strong>High-level SDK clients,</strong> such as a transfer manager that hides multipart upload calls.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>Client code gets much simpler.</li>
+              <li>Clients are shielded from changes inside the subsystem.</li>
+              <li>Gives clean layering, with one entry point per layer.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li>The facade can grow into a god object.</li>
+              <li>It can hide features that advanced clients need.</li>
+              <li>It adds one more layer to maintain.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Facade vs <a href="../mediator/">Mediator</a></h3>
+        <p>Both put one object in front of many. A facade simplifies things for outside clients: the subsystem doesn't know it exists, and calls only go inward. A mediator coordinates insiders: colleagues know it and talk through it, in both directions.</p>
+        <p class="tell"><b>Tell-tale sign:</b> do the "many" ever call the central object? If they never do, it's a facade.</p>
+      </article>
+      <article>
+        <h3>Facade vs <a href="../adapter/">Adapter</a></h3>
+        <p>Both wrap other code. An adapter makes an existing interface fit one the client already expects, usually for a single class. A facade defines a new, simpler interface over a whole subsystem.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is there an interface you must match (adapter), or are you designing a new, smaller one (facade)?</p>
+      </article>
+      <article>
+        <h3>Facade vs <a href="../proxy/">Proxy</a></h3>
+        <p>A proxy has the same interface as the one object it stands in for, and controls access to it. A facade has its own interface and fronts many objects.</p>
+        <p class="tell"><b>Tell-tale sign:</b> could you swap the wrapper for the real object without the client noticing? Then it's a proxy.</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Facade + <a href="../singleton/">Singleton</a>:</strong> one facade instance is usually enough. <strong>Facade + <a href="../abstract-factory/">Abstract Factory</a>:</strong> a factory can create the subsystem objects in a platform-independent way, behind the facade.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../structural/">See all seven structural patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars,seg}=DP;
+const SUBS=[{id:'inv',label:'Inventory',call:'reserve()'},{id:'pay',label:'Payments',call:'charge()'},{id:'ship',label:'Shipping',call:'schedule()'},{id:'mail',label:'Mailer',call:'send()'}];
+
+/* ---------- Hero: with and without the facade ---------- */
+const fd=new Diagram($('#fd'),$('#flog'));
+let fmode='with';
+function drawF(){
+  fd.clear();
+  mk('rect',{x:330,y:12,width:180,height:362,rx:'10',class:'frame'},fd.gE);
+  const ft=mk('text',{x:420,y:392,'text-anchor':'middle',class:'ft'},fd.gE);ft.textContent='Subsystem classes';
+  fd.node('client',{x:62,y:190,w:100,label:'Client'});
+  if(fmode==='with')fd.node('fac',{x:218,y:190,w:132,h:44,label:'OrderFacade',hub:1});
+  SUBS.forEach((s,i)=>fd.node(s.id,{x:420,y:52+i*95,w:150,label:s.label,sub:s.call}));
+  if(fmode==='with'){fd.edge('client','fac');SUBS.forEach(s=>fd.edge('fac',s.id))}
+  else SUBS.forEach(s=>fd.edge('client',s.id));
+  bars($('#fbars'),[
+    {label:'With the facade: classes the client calls',val:1,on:fmode==='with'},
+    {label:'Without: classes the client calls',val:4,on:fmode==='without'}
+  ],4);
+}
+const fb=[$('#fw'),$('#fo')];
+fb[0].addEventListener('click',()=>fd.run(()=>{fmode='with';seg(fb,fb[0]);drawF()}));
+fb[1].addEventListener('click',()=>fd.run(()=>{fmode='without';seg(fb,fb[1]);drawF()}));
+$('#fgo').addEventListener('click',()=>{
+  fd.run(async()=>{
+    if(fmode==='with'){
+      await fd.send('client','fac','placeOrder()');
+      for(const s of SUBS)await fd.send('fac',s.id,s.call);
+      await fd.send('fac','client','tracking no.');
+      fd.log('The client made 1 call. The facade made 4, in the right order.');
+    }else{
+      for(const s of SUBS)await fd.send('client',s.id,s.call);
+      fd.log('The client made 4 calls itself, and has to know all 4 classes and their order.');
+    }
+  });
+});
+drawF();
+
+/* ---------- Bypassing the facade ---------- */
+const bd=new Diagram($('#bd'),$('#blog'));
+bd.node('shop',{x:75,y:80,w:120,label:'Shop page'});
+bd.node('admin',{x:75,y:260,w:120,label:'Admin tool'});
+bd.node('fac',{x:240,y:80,w:130,h:44,label:'OrderFacade',hub:1});
+bd.node('inv',{x:430,y:40,w:150,h:40,label:'Inventory'});
+bd.node('pay',{x:430,y:130,w:150,h:40,label:'Payments'});
+bd.node('ship',{x:430,y:220,w:150,h:40,label:'Shipping'});
+bd.node('mail',{x:430,y:300,w:150,h:40,label:'Mailer'});
+bd.edge('shop','fac');
+['inv','pay','ship','mail'].forEach(id=>bd.edge('fac',id));
+bd.edge('admin','pay',{dash:true});
+$('#b1').addEventListener('click',()=>bd.run(async()=>{
+  await bd.send('shop','fac','placeOrder()');
+  for(const s of SUBS)await bd.send('fac',s.id,s.call);
+  bd.log('Shop page: one call through the facade.');
+}));
+$('#b2').addEventListener('click',()=>bd.run(async()=>{
+  await bd.send('admin','pay','refund()');
+  bd.log('Admin tool: went straight to Payments. The facade is optional, not a wall.');
+}));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Template Method pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Template Method pattern: a data importer whose base class fixes the steps while subclasses fill some in, inheritance versus composition, code in TypeScript and Java, and how it differs from Strategy, Factory Method and Builder.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="template-method">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: the base class drives the steps and calls down into the subclass -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 440" role="img" aria-label="The importFile template method calls six steps in order. Each step runs either in the DataImporter base class on the left or in the chosen subclass on the right."></svg>
+      <figcaption>Pick a subclass and run <code>importFile()</code>. The base class runs every step in its own order and calls into the subclass only where the subclass overrides one. Dashed boxes are abstract; faded ones are overridden.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../behavioral/">Behavioral pattern</a></p>
+      <h1>Template Method</h1>
+      <p class="lede">Write the skeleton of an algorithm once, in a base class method that calls a fixed sequence of steps. Subclasses fill in or adjust some of the steps but can't change the order.</p>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Subclass">
+          <button id="hk0" type="button" aria-pressed="true">CsvImporter</button>
+          <button id="hk1" type="button" aria-pressed="false">JsonImporter</button>
+          <button id="hk2" type="button" aria-pressed="false">XmlImporter</button>
+        </div>
+      </div>
+      <div class="ctl"><button id="hgo" type="button" class="go">Run importFile()</button></div>
+      <div class="bars" id="hbars"></div>
+      <ul class="log" id="hlog"><li>Run the import and watch who calls whom.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>The base class owns the sequence and calls the steps subclasses supply</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>Importers for CSV, JSON and XML follow the same steps: open the file, parse it, validate the rows, save them, close the file. Only parsing really differs. Written separately, the shared steps get copied three times and drift apart: one importer forgets to validate, another closes the file too early.</p>
+        <h3>The fix</h3>
+        <p>Put the sequence in one method of an abstract base class, the <em>template method</em>. It calls one method per step. Steps that are the same everywhere are implemented in the base class, steps that must differ are abstract, and optional extension points are <em>hooks</em> whose default does nothing. Subclasses override only what they need.</p>
+        <p>Control is inverted, which is sometimes called the Hollywood principle: the parent class calls the child's methods, and the child never calls the parent's algorithm.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>AbstractClass</dt><dd>Defines the template method and the steps, here <code>DataImporter</code>.</dd>
+          <dt>Template method</dt><dd>Calls the steps in a fixed order. Subclasses shouldn't override it.</dd>
+          <dt>Abstract step</dt><dd>Every subclass must implement it, like <code>parse()</code>.</dd>
+          <dt>Hook</dt><dd>Has a default, often empty, that subclasses may override, like <code>transform()</code>.</dd>
+          <dt>ConcreteClass</dt><dd>Implements the abstract steps and overrides hooks as needed.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>Several classes run the same algorithm and differ only in some steps.</li>
+          <li>You want the invariant parts written once and the order enforced.</li>
+          <li>A framework must call user code at fixed points, such as lifecycle hooks.</li>
+        </ul>
+        <p class="mute">The GoF book's own example is an <code>Application</code> class whose <code>OpenDocument</code> method checks whether a document can be opened, creates it, and reads it, with subclasses supplying each of those steps.</p>
+      </div>
+      <figure>
+        <svg id="cx" class="dg" viewBox="0 0 520 380" role="img" aria-label="The importers built two ways: as a tree of subclasses, or as one Importer class that holds a parser and a cleanup object"></svg>
+        <div class="ctl">
+          <div class="seg" role="group" aria-label="Built with">
+            <button id="cm0" type="button" aria-pressed="true">Inheritance</button>
+            <button id="cm1" type="button" aria-pressed="false">Composition</button>
+          </div>
+        </div>
+        <div class="ctl">
+          <span class="small" id="cvl" style="font-weight:600">Cleanup variants</span>
+          <div class="seg" role="group" aria-labelledby="cvl">
+            <button id="cv0" type="button" aria-pressed="true">None</button>
+            <button id="cv1" type="button" aria-pressed="false">+ Trim</button>
+            <button id="cv2" type="button" aria-pressed="false">+ Dedupe</button>
+          </div>
+          <button id="csw" type="button">Switch format at runtime</button>
+        </div>
+        <div class="bars" id="cbars"></div>
+        <p id="cdep" class="small"></p>
+        <figcaption>Template Method varies steps through inheritance; <a href="../strategy/">Strategy</a> varies them through composition. Add cleanup variants and count classes, or try to change the format of a live object.</figcaption>
+        <ul class="log" id="clog"><li>Switch the format of the live importer.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Template Method examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="tc1">Importer · TypeScript</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="tc2">AbstractList · Java</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="tc1"><code>import { readFileSync } from "node:fs";
+
+type Row = Record&lt;string, string | number&gt;;
+
+abstract class DataImporter {
+  <span class="c">// The template method: fixes the order of the steps.</span>
+  <span class="c">// TypeScript has no `final`; Java or C# would seal this method.</span>
+  importFile(path: string): number {
+    const text = this.open(path);
+    let rows = this.parse(text);
+    this.validate(rows);
+    rows = this.transform(rows);
+    this.save(rows);
+    this.close();
+    return rows.length;
+  }
+
+  protected open(path: string): string { return readFileSync(path, "utf8"); }
+  protected abstract parse(text: string): Row[];       <span class="c">// required step</span>
+  protected validate(rows: Row[]): void {
+    for (const r of rows) if (r.id === undefined) throw new Error("row without id");
+  }
+  protected transform(rows: Row[]): Row[] { return rows; } <span class="c">// hook: optional</span>
+  protected save(rows: Row[]): void { console.log(`saved ${rows.length} rows`); }
+  protected close(): void {}
+}
+
+class CsvImporter extends DataImporter {
+  protected parse(text: string): Row[] {
+    const [head, ...lines] = text.trim().split("\n");
+    const keys = head.split(",");
+    return lines.map(l =&gt; Object.fromEntries(l.split(",").map((v, i) =&gt; [keys[i], v])));
+  }
+  protected transform(rows: Row[]): Row[] {           <span class="c">// overrides the hook</span>
+    return rows.map(r =&gt; Object.fromEntries(
+      Object.entries(r).map(([k, v]) =&gt; [k, v !== "" &amp;&amp; !isNaN(+v) ? +v : v])));
+  }
+}
+
+class JsonImporter extends DataImporter {
+  protected parse(text: string): Row[] { return JSON.parse(text); }
+}
+
+<span class="c">// The base class calls the subclass, never the other way round</span>
+new CsvImporter().importFile("users.csv");
+new JsonImporter().importFile("users.json");</code></pre>
+<pre id="tc2" hidden><code>import java.util.AbstractList;
+import java.util.List;
+import java.util.Objects;
+
+<span class="c">// AbstractList is a template: you supply get() and size(),</span>
+<span class="c">// and the inherited methods are all built on them.</span>
+class Range extends AbstractList&lt;Integer&gt; {
+    private final int from, to;
+    Range(int from, int to) { this.from = from; this.to = to; }
+
+    @Override public Integer get(int i) {
+        Objects.checkIndex(i, size());
+        return from + i;
+    }
+    @Override public int size() { return to - from; }
+}
+
+class Demo {
+    public static void main(String[] args) {
+        List&lt;Integer&gt; r = new Range(3, 8);
+        System.out.println(r);                <span class="c">// [3, 4, 5, 6, 7]</span>
+        System.out.println(r.contains(5));    <span class="c">// true: iterator() calls get()</span>
+        System.out.println(r.indexOf(7));     <span class="c">// 4</span>
+        System.out.println(r.subList(1, 3));  <span class="c">// [4, 5]</span>
+        for (int n : r) System.out.print(n);  <span class="c">// 34567</span>
+    }
+}</code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong><code>java.io.InputStream</code>:</strong> a subclass must implement <code>read()</code> for a single byte, and the inherited <code>read(byte[], int, int)</code> is written in terms of it. Subclasses may override the bulk version for speed.</li>
+          <li><strong><code>java.util.AbstractList</code>:</strong> implement <code>get()</code> and <code>size()</code> and inherit iteration, <code>indexOf</code>, <code>subList</code>, <code>equals</code> and <code>hashCode</code>.</li>
+          <li><strong>JUnit 3:</strong> <code>TestCase.runBare()</code> calls <code>setUp()</code>, the test and <code>tearDown()</code> in that order; tests override the hooks.</li>
+          <li><strong>Java servlets:</strong> <code>HttpServlet.service()</code> reads the HTTP method and calls <code>doGet()</code>, <code>doPost()</code> and so on, which you override.</li>
+          <li><strong>Framework lifecycles</strong> such as React class components: the framework owns the sequence and calls <code>render()</code>, <code>componentDidMount()</code> and the other methods you override.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>Shared steps are written once.</li>
+              <li>The order of the steps is enforced in one place.</li>
+              <li>Subclasses stay small: they contain only what differs.</li>
+              <li>Hooks are clear, named extension points.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li>The choice is fixed when the object is created; you can't swap a step at runtime.</li>
+              <li>Every combination of variations needs its own subclass.</li>
+              <li>Subclasses can override steps they shouldn't, unless the language lets you seal them.</li>
+              <li>To follow the flow, readers jump between base class and subclass.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Template Method vs <a href="../strategy/">Strategy</a></h3>
+        <p>Both vary part of an algorithm. Template Method uses inheritance and varies individual steps, fixed when you choose the class. Strategy uses composition and replaces a whole algorithm with another object, which can change at runtime. Spring's <code>JdbcTemplate</code> is named after this pattern but takes callbacks such as a <code>RowMapper</code>, which puts it closer to Strategy.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is the varying code in a subclass that overrides a method, or in an object passed in? Subclass means Template Method; passed-in object means Strategy.</p>
+      </article>
+      <article>
+        <h3>Template Method vs <a href="../factory-method/">Factory Method</a></h3>
+        <p>A factory method is often one step of a template method: the step that creates an object. In the GoF document example, <code>OpenDocument</code> is the template method and the step that creates the document is a factory method.</p>
+        <p class="tell"><b>Tell-tale sign:</b> if the overridable step returns a new object, that step is a factory method. The method that calls it among other steps is the template method.</p>
+      </article>
+      <article>
+        <h3>Template Method vs <a href="../builder/">Builder</a></h3>
+        <p>A builder's director also runs a fixed sequence of steps while builders supply each step. Builder does it through composition and exists to assemble one complex object. Template Method does it through inheritance and can describe any kind of process.</p>
+        <p class="tell"><b>Tell-tale sign:</b> are the steps called on another object you pass in (Builder) or on <code>this</code>, overridden in a subclass (Template Method)?</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Template Method + <a href="../factory-method/">Factory Method</a>:</strong> the creation step of a template is a factory method, as in the GoF <code>Application</code> example. <strong>Template Method + <a href="../strategy/">Strategy</a>:</strong> keep the fixed skeleton in a base class but let one step delegate to a strategy, so a single subclass can cover many cases without the class count multiplying.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../behavioral/">See all eleven behavioral patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars,seg}=DP;
+
+/* ---------- Hero: the template method calls base steps and subclass overrides ---------- */
+const STEPS=[
+  ['open','reads the file'],
+  ['parse','abstract'],
+  ['validate','checks every id'],
+  ['transform','hook: does nothing'],
+  ['save','writes the rows'],
+  ['close','releases the file']
+];
+const SUBS=[
+  {name:'CsvImporter',ov:{parse:'splits on commas',transform:'text to numbers'}},
+  {name:'JsonImporter',ov:{parse:'calls JSON.parse'}},
+  {name:'XmlImporter',ov:{parse:'reads elements',validate:'schema check'}}
+];
+const hero=new Diagram($('#hd'),$('#hlog'));
+let hk=0;
+const rowY=i=>95+i*60;
+function drawHero(){
+  hero.clear();
+  const sub=SUBS[hk];
+  hero.node('hb',{x:80,y:30,w:150,label:'DataImporter',sub:'abstract class',cls:'end'});
+  hero.node('tm',{x:260,y:30,w:150,label:'importFile()',sub:'template method',hub:1});
+  hero.node('hs',{x:440,y:30,w:150,label:sub.name,sub:'extends DataImporter',cls:'end'});
+  STEPS.forEach(([m,what],i)=>{
+    const y=rowY(i),ov=sub.ov[m];
+    hero.node('c'+i,{x:260,y,w:140,label:m+'()'});
+    hero.node('b'+i,{x:80,y,w:150,label:m+'()',sub:what,cls:m==='parse'?'end':ov?'ghost':''});
+    const be=hero.edge('c'+i,'b'+i);
+    if(ov){
+      be.classList.add('off');
+      hero.node('o'+i,{x:440,y,w:150,label:m+'()',sub:ov});
+      hero.edge('c'+i,'o'+i);
+    }
+    hero.edge(i?'c'+(i-1):'tm','c'+i);
+  });
+  const k=Object.keys(sub.ov).length;
+  bars($('#hbars'),[
+    {label:`Steps ${sub.name} writes`,val:k,on:true},
+    {label:'Steps it inherits from DataImporter',val:STEPS.length-k}
+  ],STEPS.length);
+}
+function runHero(){
+  hero.run(async()=>{
+    const sub=SUBS[hk],mine=[];
+    for(let i=0;i<STEPS.length;i++){
+      const m=STEPS[i][0],ov=sub.ov[m];
+      hero.cls('c'+i,'acc',true);
+      await hero.send('c'+i,ov?'o'+i:'b'+i,'this.'+m+'()');
+      hero.cls('c'+i,'acc',false);
+      if(ov)mine.push(m+'()');
+    }
+    hero.log(`importFile() ran all six steps in its own order and called ${sub.name} for ${mine.join(' and ')}. The subclass never called the base class.`+
+      (sub.ov.validate?' Overriding a concrete step like validate() works, but hooks are the safer extension point.':''));
+  });
+}
+const hkb=SUBS.map((s,i)=>$('#hk'+i));
+hkb.forEach((b,i)=>b.addEventListener('click',()=>{
+  seg(hkb,b);
+  hero.run(async()=>{hk=i;drawHero();hero.log(`${SUBS[i].name} overrides ${Object.keys(SUBS[i].ov).map(m=>m+'()').join(' and ')}. Everything else comes from DataImporter.`)});
+}));
+$('#hgo').addEventListener('click',runHero);
+drawHero();
+
+/* ---------- Inheritance (Template Method) vs composition (Strategy) ---------- */
+const FMT=['Csv','Json','Xml'],FMTN=['CSV','JSON','XML'],VAR=['None','Trim','Dedupe'];
+const cx=new Diagram($('#cx'),$('#clog'));
+let mode='inh',vars=1,fmt=0;
+function drawCx(){
+  cx.clear();
+  const live=vars-1;
+  if(mode==='inh'){
+    cx.node('base',{x:260,y:36,w:170,label:'DataImporter',sub:'abstract',hub:1});
+    FMT.forEach((f,c)=>{
+      for(let j=0;j<vars;j++){
+        const id=`i${c}_${j}`;
+        cx.node(id,{x:90+c*170,y:130+j*80,w:150,label:j?`${f} + ${VAR[j]}`:f+'Importer',sub:j?`extends ${f}Importer`:'subclass',cls:c===fmt&&j===live?'acc':''});
+        if(j<2)cx.edge(id,j?`i${c}_0`:'base');
+        else{const x=90+c*170;mk('path',{d:`M${x+75} 290 Q${x+100} 210 ${x+75} 140`,class:'ed','marker-end':'url(#cx-ar)'},cx.gE)}
+      }
+    });
+    if(vars>1){const t=mk('text',{x:260,y:366,'text-anchor':'middle',class:'ft'},cx.gE);t.textContent=`${VAR.slice(1,vars).join(' and ')} logic is copied into every format's branch.`}
+  }else{
+    cx.node('imp',{x:260,y:200,w:150,label:'Importer',sub:'one class',hub:1});
+    const h1=mk('text',{x:85,y:62,'text-anchor':'middle',class:'ft'},cx.gE);h1.textContent='parsers';
+    const h2=mk('text',{x:435,y:62,'text-anchor':'middle',class:'ft'},cx.gE);h2.textContent='cleanups';
+    FMT.forEach((f,c)=>cx.node('p'+c,{x:85,y:110+c*90,w:140,label:f+'Parser',cls:c===fmt?'':'ghost'}));
+    for(let j=0;j<vars;j++)cx.node('v'+j,{x:435,y:110+j*90,w:140,label:j?VAR[j]+'Cleanup':'NoCleanup',cls:j===live?'':'ghost'});
+    cx.edge('imp','p'+fmt,{label:'parser'});
+    cx.edge('imp','v'+live,{label:'cleanup'});
+  }
+  bars($('#cbars'),[
+    {label:'Inheritance: classes to write',val:3*vars,on:mode==='inh'},
+    {label:'Composition: classes to write',val:3+vars,on:mode==='comp'}
+  ],9);
+  $('#cdep').textContent=vars===1
+    ?'With only the format varying, inheritance needs 3 subclasses and composition 4 classes. Template Method is the simpler choice here.'
+    :`With two things varying (format and cleanup), inheritance needs ${3*vars} subclasses (formats times cleanups) and composition ${3+vars} classes (formats plus cleanups).`;
+}
+const cmb=[$('#cm0'),$('#cm1')];
+cmb.forEach((b,i)=>b.addEventListener('click',()=>{seg(cmb,b);cx.run(async()=>{mode=i?'comp':'inh';drawCx()})}));
+const cvb=VAR.map((v,i)=>$('#cv'+i));
+cvb.forEach((b,i)=>b.addEventListener('click',()=>{seg(cvb,b);cx.run(async()=>{vars=i+1;drawCx()})}));
+$('#csw').addEventListener('click',()=>{
+  cx.run(async()=>{
+    const next=fmt?0:1,live=vars-1;
+    if(mode==='inh'){
+      const from=`i${fmt}_${live}`,to=`i${next}_${live}`;
+      await cx.send(from,to,'new object');
+      fmt=next;drawCx();
+      cx.log(`An object can't change its class, so the ${FMTN[1-next]} importer was thrown away and a new ${FMTN[next]} one built in its place.`);
+    }else{
+      await cx.send('imp','p'+next,'setParser()');
+      fmt=next;drawCx();
+      cx.log(`The same Importer object now parses ${FMTN[next]}. Its cleanup and every other field stayed as they were.`);
+    }
+  });
+});
+drawCx();
+}
+</script>
+</body>
+</html>

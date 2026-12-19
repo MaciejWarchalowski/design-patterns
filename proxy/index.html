@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proxy pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Proxy pattern: virtual, caching, protection and remote proxies in a live diagram, a working JavaScript Proxy, code in TypeScript and JavaScript, and how it differs from Decorator, Adapter and Facade.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="proxy">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: client, proxy and real subject, in four kinds of proxy -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="pd" class="dg" viewBox="0 0 520 380" role="img" aria-label="A client calls a proxy, which decides whether and how to pass the call to the real object"></svg>
+      <figcaption>Pick a kind of proxy, then make calls. Watch which calls reach the real object and which the proxy handles itself.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../structural/">Structural pattern</a></p>
+      <h1>Proxy</h1>
+      <p class="lede">Give the client a stand-in that has the same interface as the real object. The stand-in decides when, whether and how calls reach the real thing, and the client can't tell the difference.</p>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Kind of proxy">
+          <button id="pk1" type="button" aria-pressed="true">Virtual</button>
+          <button id="pk2" type="button" aria-pressed="false">Caching</button>
+          <button id="pk3" type="button" aria-pressed="false">Protection</button>
+          <button id="pk4" type="button" aria-pressed="false">Remote</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <button id="pc1" type="button" class="go">Call draw()</button>
+        <button id="pc2" type="button">Call width()</button>
+      </div>
+      <div id="pguard" hidden>
+        <div class="ctl"><label class="chip"><input id="padm" type="checkbox"> Signed in as the owner</label></div>
+      </div>
+      <div class="bars" id="pbars"></div>
+      <p id="pdesc" class="small"></p>
+      <ul class="log" id="plog"><li>Make a call, or click Client in the diagram.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>Same interface, with a gatekeeper in front of the real object</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>Sometimes you need control over access to an object: it is expensive to create and often not needed, it lives in another process, only some callers may use it, or its answers are worth reusing. Putting that logic in the object mixes concerns, and putting it in every caller repeats it everywhere.</p>
+        <h3>The fix</h3>
+        <p>Write a proxy that implements the same interface as the real subject and holds a reference to it, or knows how to get one. The client is given the proxy. Each call goes through the proxy, which does its extra job (creating, checking, caching or sending the call over the network) and then forwards to the real subject, or answers without it.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Subject</dt><dd>The interface that both the real object and the proxy implement, so they are interchangeable.</dd>
+          <dt>RealSubject</dt><dd>The object that does the real work.</dd>
+          <dt>Proxy</dt><dd>Holds or creates the real subject, controls access to it and forwards calls.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li><strong>Virtual proxy:</strong> create an expensive object only when it is first really needed.</li>
+          <li><strong>Remote proxy:</strong> represent an object in another process or machine as if it were local.</li>
+          <li><strong>Protection proxy:</strong> check the caller's rights before letting a call through.</li>
+          <li><strong>Smart reference:</strong> do extra work on each access, such as counting references, loading a persistent object on first use or taking a lock.</li>
+          <li><strong>Caching proxy:</strong> not one of the book's four kinds, but a common variant that reuses earlier answers.</li>
+        </ul>
+        <p class="mute">The GoF book's own example is an image proxy in a document editor. The document holds proxies for large images and loads an image only when it must be drawn. The proxy also stores the image's size, so layout can ask for it without loading anything.</p>
+      </div>
+      <figure>
+        <svg id="es" class="dg" viewBox="0 0 520 380" role="img" aria-label="Your code talks to a JavaScript Proxy whose get and set traps guard the fields of a target object"></svg>
+        <form id="ef" class="demo" autocomplete="off" novalidate>
+          <label>Property
+            <select id="ek"><option>name</option><option selected>age</option><option>id</option><option>email</option></select>
+          </label>
+          <label>New value<input id="ev" type="text" value="37"></label>
+          <button id="eg" type="button">Read user[key]</button>
+          <button id="ew" type="submit" class="go">Write user[key]</button>
+        </form>
+        <figcaption>Try it: this is a real JavaScript <code>Proxy</code>. Its traps reject unknown properties, keep <code>id</code> read-only and accept only whole-number ages from 0 to 150. Try an age of −1 or a name.</figcaption>
+        <ul class="log" id="elog"><li>Read or write a property to see the traps work.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Proxy examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="pcd1">Image · TypeScript</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="pcd2">Proxy object · JavaScript</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="pcd1"><code><span class="c">// Subject: what clients depend on</span>
+interface Picture {
+  width(): number;
+  draw(): string;
+}
+
+<span class="c">// RealSubject: expensive to create</span>
+class HiResImage implements Picture {
+  private pixels: Uint8Array;
+  constructor(private file: string, private w: number) {
+    console.log(`loading ${file}`);             <span class="c">// disk read and decode</span>
+    this.pixels = new Uint8Array(w * w * 4);
+  }
+  width() { return this.w; }
+  draw() { return `${this.file}: ${this.pixels.length} bytes`; }
+}
+
+<span class="c">// Virtual proxy: cheap to create, loads the real image on first draw()</span>
+class ImageProxy implements Picture {
+  private real?: HiResImage;
+  constructor(private file: string, private w: number) {}
+  width() { return this.w; }                     <span class="c">// no loading needed</span>
+  draw() {
+    this.real ??= new HiResImage(this.file, this.w);
+    return this.real.draw();
+  }
+}
+
+<span class="c">// Protection proxy: checks rights, then forwards</span>
+class GuardedPicture implements Picture {
+  constructor(private inner: Picture, private allowed: () =&gt; boolean) {}
+  width() { return this.inner.width(); }
+  draw() {
+    if (!this.allowed()) throw new Error("not allowed to view");
+    return this.inner.draw();
+  }
+}
+
+const page: Picture[] = ["a.png", "b.png", "c.png"].map(f =&gt; new ImageProxy(f, 2000));
+console.log(page.reduce((sum, p) =&gt; sum + p.width(), 0)); <span class="c">// 6000, nothing loaded</span>
+console.log(page[0].draw());                               <span class="c">// loads a.png only</span>
+
+const secret = new GuardedPicture(new ImageProxy("d.png", 800), () =&gt; false);
+try { secret.draw(); } catch (e) { console.log((e as Error).message); }</code></pre>
+<pre id="pcd2" hidden><code><span class="c">// The language has proxies built in: every operation can be trapped</span>
+const target = { name: "Ada", age: 36, id: 7 };
+
+const user = new Proxy(target, {
+  get(t, key, receiver) {
+    if (typeof key === "string" &amp;&amp; !(key in t))
+      throw new ReferenceError(`no property "${key}"`);
+    return Reflect.get(t, key, receiver);         <span class="c">// forward</span>
+  },
+  set(t, key, value, receiver) {
+    if (key === "id") throw new TypeError("id is read-only");
+    if (key === "age" &amp;&amp; !(Number.isInteger(value) &amp;&amp; value &gt;= 0 &amp;&amp; value &lt;= 150))
+      throw new RangeError("age must be a whole number from 0 to 150");
+    return Reflect.set(t, key, value, receiver);  <span class="c">// forward</span>
+  },
+});
+
+user.age = 37;     <span class="c">// passes the check, target.age is now 37</span>
+user.age = -1;     <span class="c">// RangeError, target unchanged</span>
+user.id = 8;       <span class="c">// TypeError</span>
+user.email;        <span class="c">// ReferenceError instead of a silent undefined</span>
+
+<span class="c">// Code that receives `user` cannot tell it from a plain object.</span>
+<span class="c">// Vue 3's reactivity and Immer's drafts are built on this mechanism.</span></code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>JavaScript <code>Proxy</code> and <code>Reflect</code>:</strong> Vue 3 tracks reads and writes through proxies, and Immer records changes made to a proxy draft.</li>
+          <li><strong>Hibernate and JPA lazy loading:</strong> a lazy association or <code>getReference()</code> returns a generated proxy that loads the row on first access.</li>
+          <li><strong>Java dynamic proxies and Spring AOP:</strong> <code>java.lang.reflect.Proxy</code> or CGLIB proxies wrap beans to add transactions (<code>@Transactional</code>), caching or security checks.</li>
+          <li><strong>Remote stubs:</strong> Java RMI stubs and gRPC client stubs look like local objects and send each call over the network.</li>
+          <li><strong>Smart pointers:</strong> C++ <code>std::shared_ptr</code> counts references on behalf of the object it points to.</li>
+          <li><strong>Reverse proxies and CDNs</strong> apply the same idea between services: same API, with caching and access control in front.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>Adds control without changing the real object or its clients.</li>
+              <li>Expensive work happens only when needed, or never.</li>
+              <li>Access rules, caching and remoting each live in one place.</li>
+              <li>The proxy can manage the real object's lifetime.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>Hidden cost.</strong> A remote call looks local but is slow and can fail.</li>
+              <li>Caches go stale, and lazy loading can fail late, e.g. Hibernate's lazy-initialisation errors once the session is closed.</li>
+              <li>Identity and type checks can expose the proxy (a generated subclass, or <code>proxy !== target</code>).</li>
+              <li>Each extra layer adds indirection that makes debugging harder.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Proxy vs <a href="../decorator/">Decorator</a></h3>
+        <p>The two look the same in a class diagram: a wrapper with the subject's interface that forwards calls. The intent differs. A decorator adds behaviour, the client builds the stack, and several decorators are often layered. A proxy controls access to one subject, often creates or finds that subject itself, and usually sits there alone.</p>
+        <p class="tell"><b>Tell-tale sign:</b> who constructs the real object? If the wrapper does, or the client never sees it, it's a proxy. If the client passes it in to add features, it's a decorator.</p>
+      </article>
+      <article>
+        <h3>Proxy vs <a href="../adapter/">Adapter</a></h3>
+        <p>Both stand between a client and another object. An adapter gives the object a <em>different</em> interface that the client expects. A proxy offers <em>exactly the same</em> interface as its subject, so it can replace the subject anywhere.</p>
+        <p class="tell"><b>Tell-tale sign:</b> do the wrapper's method names and types match the wrapped object's? Same means proxy. Translated means adapter.</p>
+      </article>
+      <article>
+        <h3>Proxy vs <a href="../facade/">Facade</a></h3>
+        <p>A facade puts a new, simpler interface in front of a whole subsystem of objects. A proxy stands in for a single object and keeps its interface. Some facades look like remote proxies, but a facade doesn't pretend to be any one of the objects behind it.</p>
+        <p class="tell"><b>Tell-tale sign:</b> one object behind it with the same interface means proxy. Many objects behind a new interface means facade.</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Proxy + <a href="../observer/">Observer</a>:</strong> Vue 3's reactive objects are proxies whose traps record who read a value and notify them when it changes. <strong>Proxy + <a href="../factory-method/">Factory Method</a>:</strong> a factory or container hands out proxies so clients never know, as Spring and Hibernate do. <strong>Proxy + <a href="../decorator/">Decorator</a>:</strong> one generated proxy often runs a chain of decorator-like interceptors for transactions, logging and security.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../structural/">See all seven structural patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars,seg,sleep}=DP;
+
+/* ---------- Hero: four kinds of proxy ---------- */
+const MODES={
+  virtual:{proxy:'ImageProxy',real:'HiResImage',ifc:'uses Picture',calls:['draw()','width()'],
+    desc:'The proxy is cheap to create. It builds the real 40 MB image only when something needs its pixels.'},
+  cache:{proxy:'CacheProxy',real:'WeatherAPI',ifc:'uses Weather',calls:["get('Oslo')","get('Rome')"],
+    desc:'The proxy remembers answers. Repeat requests never reach the slow API.'},
+  guard:{proxy:'GuardProxy',real:'Account',ifc:'uses Account',calls:['balance()','withdraw()'],
+    desc:'The proxy checks the caller\'s role before any call reaches the account.'},
+  remote:{proxy:'Stub',real:'PriceService',ifc:'uses Prices',calls:["price('ACME')","price('NOPE')"],
+    desc:'The stub looks like a local object. It turns each call into a network message and the reply back into a result.'}
+};
+const KEYS=['virtual','cache','guard','remote'];
+const pd=new Diagram($('#pd'),$('#plog'));
+let mode='virtual',calls=0,reached=0;
+const S={made:false,cache:new Map(),bal:1250};
+const admin=()=>$('#padm').checked;
+
+function proxySub(){
+  if(mode==='virtual')return S.made?'real: loaded':'real: none';
+  if(mode==='cache')return 'checks cache';
+  if(mode==='guard')return 'checks role';
+  return 'marshals calls';
+}
+function drawBars(){
+  bars($('#pbars'),[
+    {label:'Calls the client made',val:calls},
+    {label:`Calls that reached ${MODES[mode].real}`,val:reached,on:true}
+  ],Math.max(4,calls));
+}
+function drawP(){
+  const m=MODES[mode];
+  pd.clear();
+  const c=pd.node('cl',{x:75,y:100,w:120,label:'Client',sub:m.ifc});
+  c.setAttribute('tabindex','0');c.setAttribute('role','button');
+  c.setAttribute('aria-label','Call '+m.calls[0]+' from the client');
+  pd.node('px',{x:260,y:100,w:140,label:m.proxy,sub:proxySub(),hub:1});
+  pd.edge('cl','px',{arrow:'both'});
+  if(mode==='remote'){
+    pd.node('net',{x:260,y:280,w:140,label:'Network',sub:'JSON over HTTP',cls:'end'});
+    pd.node('sk',{x:445,y:280,w:130,label:'Skeleton',sub:'server side'});
+    pd.node('re',{x:445,y:100,w:130,label:m.real,sub:'server side'});
+    pd.edge('px','net',{arrow:'both'});pd.edge('net','sk',{arrow:'both'});pd.edge('sk','re',{arrow:'both'});
+  }else{
+    pd.node('re',{x:445,y:100,w:130,label:m.real,sub:mode==='virtual'?(S.made?'loaded':'not created'):mode==='cache'?'slow, remote':'balance '+S.bal.toLocaleString('en'),cls:mode==='virtual'&&!S.made?'ghost':''});
+    pd.edge('px','re',{arrow:'both'});
+    if(mode==='virtual'){pd.node('disk',{x:445,y:280,w:130,label:'photo.tif',sub:'40 MB on disk'});pd.edge('disk','re',{dash:1})}
+    if(mode==='cache'){pd.node('cache',{x:260,y:280,w:140,label:'Cache',sub:S.cache.size?[...S.cache.keys()].join(', '):'empty'});pd.edge('px','cache',{arrow:'both'})}
+    if(mode==='guard'){pd.node('pol',{x:260,y:280,w:140,label:'Policy',sub:admin()?'role: owner':'role: viewer'});pd.edge('px','pol',{arrow:'both'})}
+  }
+  $('#pc1').textContent='Call '+m.calls[0];
+  $('#pc2').textContent='Call '+m.calls[1];
+  $('#pdesc').textContent=m.desc;
+  $('#pguard').hidden=mode!=='guard';
+  drawBars();
+}
+async function callVirtual(j,lbl){
+  if(j===1&&!S.made){
+    await pd.send('px','cl','2000');
+    pd.log('The proxy answered width() from data it already had. The 40 MB image is still not loaded.');
+    return;
+  }
+  let first=false;
+  if(!S.made){
+    await pd.send('px','re','new');
+    pd.cls('re','ghost',false);pd.sub('re','loading…');
+    await pd.send('disk','re','40 MB');
+    S.made=true;first=true;pd.sub('re','loaded');pd.sub('px',proxySub());
+  }
+  await pd.send('px','re',lbl);reached++;
+  await pd.send('re','px',j?'2000':'pixels');
+  await pd.send('px','cl',j?'2000':'pixels');
+  pd.log(first
+    ?'First draw(): only now did the proxy create HiResImage and load the file. Pages that never show it never pay for it.'
+    :`The image already exists, so the proxy simply forwards ${lbl}.`);
+}
+async function callCache(j,lbl){
+  const key=j?'Rome':'Oslo';
+  if(S.cache.has(key)){
+    await pd.send('px','cache','lookup');
+    await pd.send('cache','px','hit');
+    await pd.send('px','cl',S.cache.get(key));
+    pd.log(`Cache hit: the proxy answered ${lbl} itself. WeatherAPI was not called.`);
+    return;
+  }
+  await pd.send('px','cache','lookup');
+  await pd.send('cache','px','miss');
+  await pd.send('px','re',lbl);reached++;
+  pd.sub('re','working…');await sleep(500);pd.sub('re','slow, remote');
+  const v=j?'24 °C':'7 °C';
+  await pd.send('re','px',v);
+  S.cache.set(key,v);
+  await pd.send('px','cache','store');
+  pd.sub('cache',[...S.cache.keys()].join(', '));
+  await pd.send('px','cl',v);
+  pd.log(`Cache miss: the proxy called WeatherAPI once and kept the answer. The next ${lbl} costs nothing.`);
+}
+async function callGuard(j,lbl){
+  const ok=j===0||admin();
+  await pd.send('px','pol',j?'may withdraw?':'may read?');
+  await pd.send('pol','px',ok?'yes':'no');
+  if(!ok){
+    pd.cls('px','acc',true);
+    await pd.send('px','cl','denied');
+    pd.cls('px','acc',false);
+    pd.log('The proxy refused withdraw() for a viewer. Account never saw the call, so it needs no permission code of its own.');
+    return;
+  }
+  await pd.send('px','re',lbl);reached++;
+  const bal=()=>S.bal.toLocaleString('en');
+  if(j){S.bal=Math.max(0,S.bal-100);pd.sub('re','balance '+bal())}
+  await pd.send('re','px',j?'done':bal());
+  await pd.send('px','cl',j?'done':bal());
+  pd.log(j?'The owner may withdraw 100, so the proxy let the call through unchanged.':'Anyone may read the balance, so the proxy forwarded balance() untouched.');
+}
+async function callRemote(j,lbl){
+  await pd.send('px','net','JSON');
+  await pd.send('net','sk','JSON');
+  await pd.send('sk','re',lbl);reached++;
+  if(j===0){
+    await pd.send('re','sk','182.40');
+    await pd.send('sk','net','JSON');
+    await pd.send('net','px','JSON');
+    await pd.send('px','cl','182.40');
+    pd.log("The stub turned price('ACME') into a network message and the reply back into a number. To the client it looked like a local call.");
+  }else{
+    pd.cls('re','acc',true);
+    await pd.send('re','sk','not found');
+    pd.cls('re','acc',false);
+    await pd.send('sk','net','error');
+    await pd.send('net','px','error');
+    await pd.send('px','cl','throws');
+    pd.log('The server has no NOPE. The stub turned the error reply into an exception, so the client handles it like any local failure.');
+  }
+}
+function call(j){
+  pd.run(async()=>{
+    const lbl=MODES[mode].calls[j];calls++;drawBars();
+    await pd.send('cl','px',lbl);
+    if(mode==='virtual')await callVirtual(j,lbl);
+    else if(mode==='cache')await callCache(j,lbl);
+    else if(mode==='guard')await callGuard(j,lbl);
+    else await callRemote(j,lbl);
+    drawBars();
+  });
+}
+const kb=[$('#pk1'),$('#pk2'),$('#pk3'),$('#pk4')];
+kb.forEach((b,i)=>b.addEventListener('click',()=>{
+  seg(kb,b);
+  pd.run(async()=>{
+    mode=KEYS[i];calls=0;reached=0;S.made=false;S.cache.clear();S.bal=1250;
+    drawP();
+    pd.log(`${MODES[mode].proxy}: ${MODES[mode].desc}`);
+  });
+}));
+$('#pc1').addEventListener('click',()=>call(0));
+$('#pc2').addEventListener('click',()=>call(1));
+$('#padm').addEventListener('change',()=>{
+  pd.run(async()=>{
+    pd.sub('pol',admin()?'role: owner':'role: viewer');
+    pd.log(admin()?'Signed in as the owner: withdraw() will be allowed.':'Signed in as a viewer: withdraw() will be refused.');
+  });
+});
+const psvg=$('#pd');
+psvg.addEventListener('click',e=>{if(e.target.closest('[tabindex]'))call(0)});
+psvg.addEventListener('keydown',e=>{if(e.target.closest('[tabindex]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();call(0)}});
+drawP();
+
+/* ---------- A real JavaScript Proxy with validating traps ---------- */
+const esvg=$('#es');
+mk('rect',{x:345,y:30,width:170,height:340,rx:8,class:'frame'},esvg);
+mk('text',{x:430,y:22,'text-anchor':'middle',class:'ft'},esvg).textContent='target object';
+const ed=new Diagram(esvg,$('#elog'));
+const target={name:'Ada',age:36,id:7};
+let reads=0,writes=0;
+const user=new Proxy(target,{
+  get(t,k,r){
+    if(typeof k==='string'){
+      if(!(k in t))throw new ReferenceError(`user has no property "${k}"`);
+      reads++;
+    }
+    return Reflect.get(t,k,r);
+  },
+  set(t,k,v,r){
+    if(k==='id')throw new TypeError('id is read-only');
+    if(!(k in t))throw new ReferenceError(`user has no property "${String(k)}"`);
+    if(k==='age'){
+      const n=Number(String(v).trim().replace('−','-'));
+      if(String(v).trim()===''||!Number.isInteger(n)||n<0||n>150)throw new RangeError('age must be a whole number from 0 to 150');
+      v=n;
+    }
+    if(k==='name'&&!String(v).trim())throw new RangeError('name cannot be empty');
+    writes++;
+    return Reflect.set(t,k,v,r);
+  }
+});
+const FIELDS=['name','age','id'],FY={name:80,age:200,id:320};
+const short=s=>{s=String(s);return s.length>14?s.slice(0,13)+'…':s};
+const fsub=k=>k==='id'?`${target.id} · read-only`:short(target[k]);
+ed.node('code',{x:75,y:200,w:120,label:'Your code',sub:'holds user'});
+ed.node('px',{x:250,y:200,w:140,label:'Proxy',sub:'reads 0 · writes 0',hub:1});
+for(const k of FIELDS)ed.node('f-'+k,{x:430,y:FY[k],w:150,label:k,sub:fsub(k)});
+ed.edge('code','px',{arrow:'both'});
+for(const k of FIELDS)ed.edge('px','f-'+k,{arrow:'both'});
+const counts=()=>ed.sub('px',`reads ${reads} · writes ${writes}`);
+async function deny(err){
+  ed.cls('px','acc',true);
+  await ed.send('px','code',err.name);
+  ed.cls('px','acc',false);
+}
+$('#eg').addEventListener('click',()=>{
+  const k=$('#ek').value;
+  ed.run(async()=>{
+    await ed.send('code','px','get '+k);
+    let v,err=null;
+    try{v=user[k]}catch(e){err=e}
+    if(err){await deny(err);ed.log(`The get trap threw ${err.name}: ${err.message}. A plain object would have returned undefined.`);return}
+    await ed.send('px','f-'+k,'get');
+    await ed.send('f-'+k,'px',short(v));
+    await ed.send('px','code',short(v));
+    counts();
+    ed.log(`The get trap checked that ${k} exists, counted the read and forwarded it with Reflect.get.`);
+  });
+});
+$('#ef').addEventListener('submit',e=>{
+  e.preventDefault();
+  const k=$('#ek').value,raw=$('#ev').value.slice(0,40);
+  ed.run(async()=>{
+    await ed.send('code','px','set '+k);
+    let err=null;
+    try{user[k]=raw}catch(x){err=x}
+    if(err){await deny(err);ed.log(`The set trap threw ${err.name}: ${err.message}. The target was not changed.`);return}
+    await ed.send('px','f-'+k,short(target[k]));
+    ed.sub('f-'+k,fsub(k));counts();
+    ed.log(`The set trap accepted “${short(raw)}” and passed it on with Reflect.set. Your code can't tell it isn't a plain object.`);
+  });
+});
+}
+</script>
+</body>
+</html>

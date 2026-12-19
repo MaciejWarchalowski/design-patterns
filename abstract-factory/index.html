@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abstract Factory pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Abstract Factory pattern: swap a whole family of UI widgets with one factory, see what goes wrong when families mix, code in TypeScript and Java, and how it differs from Factory Method, Builder and Prototype.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="abstract-factory">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: one factory object builds a matching family of widgets -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 420" role="img" aria-label="A client asks a GUIFactory for a dialog, a checkbox and a button. The factory creates the concrete widgets of one family, and the finished settings screen is drawn below."></svg>
+      <figcaption>Pick a family. The client code stays the same; only the factory object it was given changes.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../creational/">Creational pattern</a></p>
+      <h1>Abstract Factory</h1>
+      <p class="lede">Give the client one object that creates a whole family of related objects. The client asks it for a button or a dialog and never names a concrete class, so every part it gets belongs to the same family.</p>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Widget family" id="hfam">
+          <button id="hf1" type="button" data-f="light" aria-pressed="true">Light</button>
+          <button id="hf2" type="button" data-f="contrast" aria-pressed="false">High contrast</button>
+          <button id="hf3" type="button" data-f="sketch" aria-pressed="false">Sketch</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <button id="hgo" type="button" class="go">Build the screen</button>
+      </div>
+      <p class="small">The only line of client setup that changes: <code id="hcode">settingsScreen(new LightFactory())</code></p>
+      <ul class="log" id="hlog"><li>Choose a family, or press Build the screen.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>One object makes the whole family, so the parts always match</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>Your code must work with several families of related objects, such as the widgets of a light theme and of a high-contrast theme. If it calls <code>new LightButton()</code> directly, it is tied to that family, and adding another means finding every <code>new</code>. Worse, nothing stops one screen from putting a <code>LightButton</code> inside a <code>ContrastDialog</code>.</p>
+        <h3>The fix</h3>
+        <p>Declare an interface with one creation method per kind of product: <code>createButton()</code>, <code>createCheckbox()</code>, <code>createDialog()</code>. Each family gets one concrete factory that implements all of them. The client receives a factory, usually once at startup, and works only with the abstract product interfaces. To switch families you pass a different factory.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>AbstractFactory</dt><dd>Declares a create method for each product kind.</dd>
+          <dt>ConcreteFactory</dt><dd>Implements them for one family, e.g. <code>ContrastFactory</code>.</dd>
+          <dt>AbstractProduct</dt><dd>The interface for one product kind, e.g. <code>Button</code>.</dd>
+          <dt>ConcreteProduct</dt><dd>One family's version of it, e.g. <code>ContrastButton</code>.</dd>
+          <dt>Client</dt><dd>Uses only the two abstract interfaces.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>Code should not depend on which concrete classes it creates.</li>
+          <li>The system is configured with one of several families of products.</li>
+          <li>Products in a family are designed to be used together, and you need to enforce that.</li>
+          <li>You ship a library of products and want to expose only their interfaces.</li>
+        </ul>
+        <p class="mute">The GoF book's own example is a user interface toolkit that supports several look-and-feel standards. A <code>WidgetFactory</code> has an operation for each widget, such as scroll bars and windows, and each look and feel has its own subclass of it.</p>
+      </div>
+      <figure>
+        <div class="ctl" style="margin-top:0">
+          <div class="seg" role="group" aria-label="How the client creates widgets" id="wmode">
+            <button id="wm1" type="button" aria-pressed="true">new per widget</button>
+            <button id="wm2" type="button" aria-pressed="false">One factory</button>
+          </div>
+        </div>
+        <svg id="wd" class="dg" viewBox="0 0 520 400" role="img" aria-label="The client creates a dialog, a checkbox and a button, either with separate new calls or through one factory. The settings screen they make is drawn below."></svg>
+        <div class="demo">
+          <label id="wl1">Dialog class<select id="wsd"><option value="light">LightDialog</option><option value="contrast">ContrastDialog</option><option value="sketch">SketchDialog</option></select></label>
+          <label id="wl2">Checkbox class<select id="wsc"><option value="light">LightCheckbox</option><option value="contrast">ContrastCheckbox</option><option value="sketch">SketchCheckbox</option></select></label>
+          <label id="wl3">Button class<select id="wsb"><option value="light">LightButton</option><option value="contrast">ContrastButton</option><option value="sketch">SketchButton</option></select></label>
+          <label id="wl4" hidden>Factory<select id="wsf"><option value="light">LightFactory</option><option value="contrast">ContrastFactory</option><option value="sketch">SketchFactory</option></select></label>
+        </div>
+        <p id="wst" class="small" aria-live="polite" style="margin-top:12px"></p>
+        <div class="bars" id="wbars"></div>
+        <figcaption>Try it: with a <code>new</code> per widget you can pick any class for each part, and most choices clash. With one factory there is one choice to make, and every option is a consistent family.</figcaption>
+        <ul class="log" id="wlog"><li>Change a class above to see what the client builds.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Abstract Factory examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="ac1">Widgets · TypeScript</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="ac2">JDBC · Java</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="ac1"><code><span class="c">// Abstract products: one interface per kind of widget</span>
+interface Button   { render(): string; }
+interface Checkbox { render(): string; }
+interface Dialog   { render(children: string[]): string; }
+
+<span class="c">// The abstract factory: one create method per product kind</span>
+interface GUIFactory {
+  createButton(label: string): Button;
+  createCheckbox(label: string): Checkbox;
+  createDialog(title: string): Dialog;
+}
+
+<span class="c">// Concrete factories: each makes a whole family that fits together</span>
+class LightFactory implements GUIFactory {
+  createButton(label: string): Button { return { render: () =&gt; `( ${label} )` }; }
+  createCheckbox(label: string): Checkbox { return { render: () =&gt; `[x] ${label}` }; }
+  createDialog(title: string): Dialog {
+    return { render: kids =&gt; [`.-- ${title} --.`, ...kids].join("\n") };
+  }
+}
+
+class ContrastFactory implements GUIFactory {
+  createButton(label: string): Button {
+    return { render: () =&gt; `[[ ${label.toUpperCase()} ]]` };
+  }
+  createCheckbox(label: string): Checkbox {
+    return { render: () =&gt; `[#] ${label.toUpperCase()}` };
+  }
+  createDialog(title: string): Dialog {
+    return { render: kids =&gt; [`### ${title.toUpperCase()} ###`, ...kids].join("\n") };
+  }
+}
+
+<span class="c">// The client sees only interfaces, so it can't mix families by accident</span>
+function settingsScreen(ui: GUIFactory): string {
+  const dialog = ui.createDialog("Settings");
+  return dialog.render([
+    ui.createCheckbox("Sync files").render(),
+    ui.createButton("Save").render(),
+  ]);
+}
+
+<span class="c">// The one place that names a concrete class</span>
+const prefs = { highContrast: true };
+const factory: GUIFactory = prefs.highContrast ? new ContrastFactory() : new LightFactory();
+console.log(settingsScreen(factory));</code></pre>
+<pre id="ac2" hidden><code><span class="c">// A JDBC Connection acts as an abstract factory. Each driver supplies its own</span>
+<span class="c">// Statement, PreparedStatement and ResultSet classes, built to work together.</span>
+<span class="c">// This method names only the java.sql interfaces.</span>
+static List&lt;String&gt; adultNames(Connection db, int minAge) throws SQLException {
+    List&lt;String&gt; names = new ArrayList&lt;&gt;();
+    try (PreparedStatement ps =
+             db.prepareStatement("SELECT name FROM users WHERE age &gt;= ?")) {
+        ps.setInt(1, minAge);
+        try (ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) names.add(rs.getString("name"));
+        }
+    }
+    return names;
+}
+
+<span class="c">// The family is chosen once, from configuration:</span>
+<span class="c">//   Connection db = DriverManager.getConnection("jdbc:postgresql://localhost/shop");</span>
+<span class="c">// Point the URL at jdbc:sqlite:shop.db instead and the same method gets</span>
+<span class="c">// SQLite's statement and result classes, with no code change.</span></code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>JDBC:</strong> a <code>java.sql.Connection</code> creates the driver's own <code>Statement</code>, <code>PreparedStatement</code> and <code>Blob</code> objects. Your code sees only the interfaces.</li>
+          <li><strong>ADO.NET <code>DbProviderFactory</code>:</strong> <code>CreateConnection()</code>, <code>CreateCommand()</code> and <code>CreateParameter()</code> return a matching set for one database provider.</li>
+          <li><strong>JAXP:</strong> <code>DocumentBuilderFactory.newInstance()</code> picks a parser implementation at runtime. You code against <code>DocumentBuilderFactory</code> and <code>DocumentBuilder</code>, never the vendor's classes.</li>
+          <li><strong>Cross-platform UI and theme kits</strong> that create native-looking widgets for each platform or theme.</li>
+          <li><strong>Tests</strong> that pass in a factory creating in-memory fakes instead of real network or database objects.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>Concrete classes are named in one place only.</li>
+              <li>Switching families is one line.</li>
+              <li>Products from different families can't be mixed by accident.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>New product kinds are expensive.</strong> Adding a <code>Slider</code> changes the factory interface and every concrete factory.</li>
+              <li>Many small classes: one per product per family.</li>
+              <li>A generic <code>create(kind)</code> method avoids that, but gives up type safety.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Abstract Factory vs <a href="../factory-method/">Factory Method</a></h3>
+        <p>A factory method is a single method that subclasses override to pick a class; the choice is made through inheritance. An abstract factory is a separate object with several create methods, handed to the client; the choice is made through composition. Concrete factories are often written as a set of factory methods.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is the creation hook a method you override in a subclass, or an object you pass in?</p>
+      </article>
+      <article>
+        <h3>Abstract Factory vs <a href="../builder/">Builder</a></h3>
+        <p>An abstract factory returns each product straight away, and its focus is keeping a family consistent. A builder assembles one complex product over several calls and returns it only at the end.</p>
+        <p class="tell"><b>Tell-tale sign:</b> one call per finished object, or many calls before you get one?</p>
+      </article>
+      <article>
+        <h3>Abstract Factory vs <a href="../prototype/">Prototype</a></h3>
+        <p>A factory can be built from prototypes: it holds one ready-made instance per product kind and clones it on request. Then a new family is a new set of prototypes rather than a new factory class.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does adding a family mean writing a class, or configuring objects?</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Abstract Factory + <a href="../singleton/">Singleton</a>:</strong> an application usually needs only one factory per family. <strong>+ <a href="../factory-method/">Factory Method</a>:</strong> each create method is a factory method. <strong>+ <a href="../facade/">Facade</a>:</strong> a facade can use a factory to create subsystem objects without naming their classes. <strong>+ <a href="../bridge/">Bridge</a>:</strong> a factory can create and wire up the right implementation for an abstraction.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../creational/">See all five creational patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars,seg}=DP;
+
+/* ---------- Widget families, drawn with the site's node styles ---------- */
+const FAM={
+  light:{name:'Light',pre:'Light',cls:'',rx:8,sw:1.5},
+  contrast:{name:'High contrast',pre:'Contrast',cls:'hub',rx:0,sw:3},
+  sketch:{name:'Sketch',pre:'Sketch',cls:'end',rx:16,sw:1.5}
+};
+const KINDS=[['dialog','Dialog'],['checkbox','Checkbox'],['button','Button']];
+const cname=(f,K)=>FAM[f].pre+K;
+
+function box(par,f,x,y,w,h){
+  const F=FAM[f];
+  const g=mk('g',{class:'nd'+(F.cls?' '+F.cls:'')},par);
+  mk('rect',{x,y,width:w,height:h,rx:F.rx,style:'stroke-width:'+F.sw+(f==='contrast'?';stroke:var(--sec)':'')},g);
+  return g;
+}
+function text(par,f,x,y,s,anchor){
+  const t=mk('text',{x,y,'text-anchor':anchor||'middle',class:'nl'},par);
+  if(f==='sketch')t.setAttribute('style','font-style:italic;font-weight:500');
+  t.textContent=f==='contrast'?s.toUpperCase():s;
+  return t;
+}
+// Draws the settings screen; fams says which family made each part, show says which parts exist yet
+function drawUI(par,fams,X,Y,W,H,show){
+  par.replaceChildren();
+  if(show.dialog){
+    const g=box(par,fams.dialog,X,Y,W,H);
+    text(g,fams.dialog,X+16,Y+25,'Settings','start');
+    mk('line',{x1:X,y1:Y+38,x2:X+W,y2:Y+38,class:'ed'},g);
+  }
+  if(show.checkbox){
+    const f=fams.checkbox,g=box(par,f,X+18,Y+54,200,38);
+    mk('rect',{x:X+30,y:Y+65,width:16,height:16,rx:FAM[f].rx?3:0,
+      style:'fill:none'+(f==='contrast'?';stroke:var(--sec);stroke-width:2':'')+(f==='sketch'?';stroke-dasharray:3 3':'')},g);
+    text(g,f,X+38,Y+79,'✓');
+    text(g,f,X+56,Y+79,'Sync files','start');
+  }
+  if(show.button){
+    const f=fams.button,g=box(par,f,X+W-128,Y+H-52,110,38);
+    text(g,f,X+W-73,Y+H-28,'Save');
+  }
+}
+const all={dialog:1,checkbox:1,button:1};
+
+/* ---------- Hero: the client asks one factory for every widget ---------- */
+const hsvg=$('#hd');
+const hd=new Diagram(hsvg,$('#hlog'));
+const hst=mk('g',{});hsvg.insertBefore(hst,hd.gN);
+const hpv=mk('g',{});hsvg.insertBefore(hpv,hd.gN);
+mk('rect',{x:20,y:222,width:480,height:188,rx:8,class:'frame'},hst);
+mk('text',{x:20,y:212,class:'ft'},hst).textContent='What the client built';
+hd.node('cl',{x:85,y:50,w:140,label:'Client',sub:'settingsScreen()'});
+hd.node('f',{x:350,y:50,w:210,label:'GUIFactory',sub:'= LightFactory',hub:1});
+hd.edge('cl','f');
+const HX={dialog:95,checkbox:260,button:425};
+for(const [k,K] of KINDS){hd.node(k,{x:HX[k],y:165,w:150,label:K,sub:cname('light',K)});hd.edge('f',k)}
+
+let hf='light';
+const fam3=f=>({dialog:f,checkbox:f,button:f});
+drawUI(hpv,fam3(hf),40,245,440,150,all);
+
+function hBuild(){
+  hd.run(async()=>{
+    const f=hf,shown={};
+    drawUI(hpv,fam3(f),40,245,440,150,shown);
+    for(const [k,K] of KINDS){
+      await hd.send('cl','f','create'+K+'()');
+      await hd.send('f',k,'new '+cname(f,K));
+      shown[k]=1;drawUI(hpv,fam3(f),40,245,440,150,shown);
+    }
+    hd.log(`The client called createDialog(), createCheckbox() and createButton() on a ${FAM[f].pre}Factory and got a matching ${FAM[f].name} set, without naming one concrete class.`);
+  });
+}
+const hb=[$('#hf1'),$('#hf2'),$('#hf3')];
+hb.forEach(b=>b.addEventListener('click',()=>{
+  const f=b.dataset.f;
+  if(f!==hf){
+    hf=f;seg(hb,b);
+    $('#hcode').textContent=`settingsScreen(new ${FAM[f].pre}Factory())`;
+    hd.run(async()=>{
+      hd.sub('f','= '+FAM[f].pre+'Factory');
+      for(const [k,K] of KINDS)hd.sub(k,cname(f,K));
+      hd.flash('f');
+      hd.log(`Swapped in a ${FAM[f].pre}Factory. That constructor call is the only client code that changed.`);
+    });
+  }
+  hBuild();
+}));
+$('#hgo').addEventListener('click',hBuild);
+
+/* ---------- Second figure: a new per widget vs one factory ---------- */
+const wsvg=$('#wd');
+const wd=new Diagram(wsvg,$('#wlog'));
+const wst=mk('g',{});wsvg.insertBefore(wst,wd.gN);
+const wpv=mk('g',{});wsvg.insertBefore(wpv,wd.gN);
+mk('rect',{x:20,y:212,width:480,height:180,rx:8,class:'frame'},wst);
+mk('text',{x:20,y:204,class:'ft'},wst).textContent='What the user sees';
+
+let wm='direct',wff='light';
+const wf={dialog:'light',checkbox:'light',button:'contrast'};
+const SEL={dialog:$('#wsd'),checkbox:$('#wsc'),button:$('#wsb')};
+for(const k in SEL)SEL[k].value=wf[k];
+
+const fams=()=>wm==='direct'?{...wf}:fam3(wff);
+function status(f){
+  const used=new Set(Object.values(f));
+  if(used.size===1)return `Consistent: all three widgets come from the ${FAM[f.dialog].name} family.`;
+  let s=`Mixed families: ${cname(f.dialog,'Dialog')}, ${cname(f.checkbox,'Checkbox')} and ${cname(f.button,'Button')}. The compiler accepted it, because each class is a valid widget on its own.`;
+  const lost=['checkbox','button'].filter(k=>f.dialog==='contrast'&&f[k]==='sketch');
+  if(lost.length===1)s+=` The Sketch ${lost[0]} draws dark ink on the dark panel, so it all but vanishes.`;
+  if(lost.length===2)s+=' The Sketch checkbox and button draw dark ink on the dark panel, so they all but vanish.';
+  return s;
+}
+function wDraw(){
+  wd.clear();
+  if(wm==='direct'){
+    wd.node('cl',{x:80,y:97,w:120,label:'Client',sub:'3 × new'});
+    KINDS.forEach(([k,K],i)=>{wd.node(k,{x:390,y:35+i*62,w:200,h:46,label:cname(wf[k],K)});wd.edge('cl',k,{label:'new'})});
+  }else{
+    wd.node('cl',{x:70,y:97,w:110,label:'Client'});
+    wd.node('f',{x:235,y:97,w:150,label:'Factory',sub:FAM[wff].pre+'Factory',hub:1});
+    wd.edge('cl','f');
+    KINDS.forEach(([k,K],i)=>{wd.node(k,{x:425,y:35+i*62,w:160,label:K,sub:cname(wff,K)});wd.edge('f',k)});
+  }
+  wShow();
+}
+function wShow(){
+  const f=fams();
+  drawUI(wpv,f,40,230,440,145,all);
+  $('#wst').textContent=status(f);
+  const d=wm==='direct';
+  bars($('#wbars'),[
+    {label:'new per widget: screens the client can build',val:27,on:d},
+    {label:'new per widget: screens that mix families',val:24,on:d},
+    {label:'One factory: screens the client can build',val:3,on:!d},
+    {label:'One factory: screens that mix families',val:0,on:!d}
+  ],27);
+}
+for(const [k,K] of KINDS){
+  SEL[k].addEventListener('change',()=>{
+    const v=SEL[k].value;wf[k]=v;
+    wd.run(async()=>{
+      wd.label(k,cname(v,K));
+      await wd.send('cl',k,'new '+cname(v,K));
+      wShow();
+      wd.log(status(wf).startsWith('Consistent')
+        ?`Changed one new call. By luck all three now match, but nothing enforces it.`
+        :`Changed one new call to ${cname(v,K)}. The other two were not told, so the screen can drift out of step.`);
+    });
+  });
+}
+$('#wsf').addEventListener('change',()=>{
+  const v=$('#wsf').value;wff=v;
+  wd.run(async()=>{
+    wd.sub('f',FAM[v].pre+'Factory');
+    await wd.send('cl','f','new '+FAM[v].pre+'Factory');
+    for(const [k,K] of KINDS){wd.sub(k,cname(v,K));await wd.send('f',k,'create'+K+'()')}
+    wShow();
+    wd.log(`One choice, ${FAM[v].pre}Factory, switched all three widgets together.`);
+  });
+});
+const wb=[$('#wm1'),$('#wm2')];
+function setMode(m){
+  wm=m;seg(wb,m==='direct'?wb[0]:wb[1]);
+  for(const id of ['#wl1','#wl2','#wl3'])$(id).hidden=m!=='direct';
+  $('#wl4').hidden=m==='direct';
+  wd.run(async()=>{
+    wDraw();
+    wd.log(m==='direct'
+      ?'The client calls new for each widget, so it names three concrete classes and can combine them any way at all.'
+      :'The client names no widget class. It holds one factory, and the factory decides all three.');
+  });
+}
+wb[0].addEventListener('click',()=>setMode('direct'));
+wb[1].addEventListener('click',()=>setMode('factory'));
+wDraw();
+}
+</script>
+</body>
+</html>

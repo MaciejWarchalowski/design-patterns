@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memento pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Memento pattern: a game that saves sealed checkpoints its caretaker cannot read, the narrow and wide interfaces of a memento, the memory cost of snapshots, TypeScript code, and how it differs from Command and Prototype.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="memento">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: a game that saves and restores sealed checkpoints -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 380" role="img" aria-label="A game object with private health, gold and room fields saves sealed checkpoint mementos into a caretaker's save slots and restores from them"></svg>
+      <figcaption>Play, save checkpoints and load them. The caretaker keeps the sealed mementos; only the game can open one. Click a checkpoint to load it.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../behavioral/">Behavioral pattern</a></p>
+      <h1>Memento</h1>
+      <p class="lede">Capture an object's internal state in a sealed snapshot so the object can be put back that way later. Whoever keeps the snapshot can't look inside it, so the object's private details stay private.</p>
+      <div class="ctl" role="group" aria-label="Play">
+        <button id="gx" type="button">Explore a room</button>
+        <button id="gr" type="button">Rest</button>
+      </div>
+      <div class="ctl" role="group" aria-label="Checkpoints">
+        <button id="gs" type="button" class="go">Save checkpoint</button>
+        <button id="gl" type="button">Load last checkpoint</button>
+      </div>
+      <ul class="log" id="hlog"><li>Save a checkpoint, explore until health runs out, then load it.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>Save state without exposing it</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>To undo or roll back, something has to remember an object's earlier state. If outside code reads and writes the object's fields to do that, encapsulation is gone: every private detail becomes part of the public contract, and any change to the internals breaks the undo code.</p>
+        <h3>The fix</h3>
+        <p>Let the object take its own snapshot. The <em>originator</em> creates a memento holding a copy of its state, and later restores itself from one. Everyone else, the <em>caretaker</em>, only stores mementos and hands them back. A memento has two faces: a wide one for the originator that made it, and a narrow, opaque one for everyone else.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Originator</dt><dd>The object whose state is saved. It creates mementos and restores itself from them.</dd>
+          <dt>Memento</dt><dd>The snapshot. Only the originator can read what is inside.</dd>
+          <dt>Caretaker</dt><dd>Keeps mementos, such as an undo stack or save slots. It decides when to save and which one to restore or drop, and never looks inside.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>You need to put an object back into an earlier state: undo, checkpoints, rollback after a failed operation.</li>
+          <li>Reading that state directly would expose implementation details.</li>
+          <li>Writing the inverse of each operation would be hard or error-prone.</li>
+        </ul>
+        <p class="mute">The GoF book's example is a graphical editor that keeps connected shapes attached with a constraint solver. Undoing a move needs the solver's internal state, so the solver saves it in a memento that the move command keeps.</p>
+      </div>
+      <figure>
+        <svg id="nw" class="dg" viewBox="0 0 520 170" role="img" aria-label="Originator, memento and caretaker. The originator uses the memento's wide interface; the caretaker only sees a narrow, opaque one."></svg>
+        <div class="ctl">
+          <button id="no" type="button">Originator opens it</button>
+          <button id="nc" type="button">Caretaker tries to open it</button>
+        </div>
+        <div class="ctl">
+          <label for="nsz">State size: <span id="nszv"></span></label>
+          <input id="nsz" type="range" min="0" max="4" value="2">
+        </div>
+        <div class="ctl">
+          <label for="nst">Undo steps kept: <span id="nstv"></span></label>
+          <input id="nst" type="range" min="10" max="500" step="10" value="100">
+        </div>
+        <div class="bars" id="nbars"></div>
+        <figcaption>Only the originator can read a memento. And full snapshots cost memory: compare a copy per step with one snapshot plus about 1 KB of changes per step.</figcaption>
+        <ul class="log" id="nlog"><li>Try opening the memento from each side, then move the sliders.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Memento examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="mc1">Editor undo · TypeScript</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="mc1"><code><span class="c">// Narrow interface: all the caretaker ever sees</span>
+export interface Memento { readonly label: string; }
+
+<span class="c">// Wide interface: not exported, so only this module can read it</span>
+class EditorMemento implements Memento {
+  constructor(readonly label: string, readonly text: string, readonly cursor: number) {}
+}
+
+export class Editor {                        <span class="c">// originator</span>
+  private text = "";
+  private cursor = 0;
+
+  type(s: string) {
+    this.text = this.text.slice(0, this.cursor) + s + this.text.slice(this.cursor);
+    this.cursor += s.length;
+  }
+  save(): Memento {
+    return new EditorMemento(`at ${this.cursor}`, this.text, this.cursor);
+  }
+  restore(m: Memento) {
+    if (!(m instanceof EditorMemento)) throw new Error("not my memento");
+    this.text = m.text;
+    this.cursor = m.cursor;
+  }
+}
+
+export class History {                       <span class="c">// caretaker</span>
+  private stack: Memento[] = [];
+  constructor(private editor: Editor) {}
+  backup() { this.stack.push(this.editor.save()); }
+  undo() {
+    const m = this.stack.pop();
+    if (m) this.editor.restore(m);           <span class="c">// it never looks inside m</span>
+  }
+}
+
+const editor = new Editor(), history = new History(editor);
+editor.type("Hello");
+history.backup();
+editor.type(", world");
+history.undo();                              <span class="c">// the text is "Hello" again</span></code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>Game saves and emulator save states:</strong> the whole game or machine state goes into a file that only the program that wrote it can interpret.</li>
+          <li><strong>Undo by snapshot:</strong> redux-undo keeps <code>past</code>, <code>present</code> and <code>future</code> state objects. With immutable data, each snapshot shares the unchanged parts with the one before, so snapshots are cheap.</li>
+          <li><strong>Database savepoints:</strong> <code>SAVEPOINT</code> and <code>ROLLBACK TO SAVEPOINT</code> give you a name to roll back to without seeing how the database records it. The database keeps undo information rather than full copies, but the contract is the same.</li>
+          <li><strong>Android's <code>onSaveInstanceState</code>:</strong> an activity writes its state into a <code>Bundle</code> that the system keeps and hands back when the activity is recreated.</li>
+          <li><strong>The browser's <code>history.pushState(state)</code>:</strong> the browser stores a state object for each history entry and gives it back in the <code>popstate</code> event.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>Keeps encapsulation: no getters added just for undo.</li>
+              <li>The originator doesn't have to manage its own history.</li>
+              <li>Restoring is exact, even when the inverse operation would be hard to write.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>Memory.</strong> Full snapshots of large state add up fast. Store changes, share structure, or cap the history.</li>
+              <li>The caretaker can't tell how big a memento is, so it can't judge the cost of keeping one.</li>
+              <li>Most languages have no "friend" access, so the narrow interface rests on module privacy, closures or private fields.</li>
+              <li>Decide how deep to copy: references to other objects or to resources such as sockets don't snapshot well.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Memento vs <a href="../command/">Command</a></h3>
+        <p>Both are used for undo. A command undoes by running the inverse of what it did, so it stores little but every command needs correct reverse logic. A memento undoes by putting back a saved state, so it's simple and exact but costs a copy per step. Many editors mix them: commands for most edits, mementos where the inverse is hard to compute.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the history hold operations to reverse, or states to restore?</p>
+      </article>
+      <article>
+        <h3>Memento vs <a href="../prototype/">Prototype</a></h3>
+        <p>Both copy an object's state. A prototype is copied to make a new, independent object that you then use. A memento copies state only so it can be written back into the same object later, and it's useless for anything else.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is the copy a live object you work with, or a sealed token you hand back to the object that made it?</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Memento + <a href="../command/">Command</a>:</strong> a command saves a memento of its receiver before executing, and its <code>undo()</code> restores it. The command history acts as the caretaker. <strong>Memento + <a href="../iterator/">Iterator</a>:</strong> an iterator can save its position as a memento, so a walk can be paused and resumed. <strong>Memento + <a href="../state/">State</a>:</strong> saving which state object is current lets you roll a state machine back.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../behavioral/">See all eleven behavioral patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,bars,sleep}=DP;
+const txt=(g,x,y,s,anchor)=>{const t=mk('text',{x,y,'text-anchor':anchor||'middle',class:'ft'},g);t.textContent=s;return t};
+
+/* ---------- Hero: a game with sealed checkpoints ---------- */
+const G=new Diagram($('#hd'),$('#hlog'));
+let st={hp:100,gold:0,room:1};
+const slots=[];          // caretaker's list; it never reads s.state
+let seq=0;
+const dead=()=>st.hp<=0;
+function render(){
+  G.clear();
+  mk('rect',{x:40,y:100,width:160,height:210,rx:8,class:'frame'},G.gE);
+  txt(G.gE,120,330,'private state');
+  G.node('org',{x:120,y:45,w:160,label:'Game',sub:dead()?'game over':'Originator',hub:!dead(),cls:dead()?'acc':''});
+  G.node('hp',{x:120,y:140,w:140,label:'Health',sub:String(st.hp)});
+  G.node('gold',{x:120,y:205,w:140,label:'Gold',sub:String(st.gold)});
+  G.node('room',{x:120,y:270,w:140,label:'Room',sub:String(st.room)});
+  G.node('ct',{x:390,y:45,w:180,label:'Save slots',sub:'Caretaker'});
+  G.edge('org','ct',{arrow:'both'});
+  const show=slots.slice().reverse();
+  show.forEach((s,i)=>{
+    const k=slots.indexOf(s);
+    const g=G.node('m'+k,{x:390,y:115+i*50,w:190,h:44,label:`Checkpoint ${s.n}`,sub:'sealed'});
+    g.setAttribute('tabindex','0');g.setAttribute('role','button');
+    g.setAttribute('aria-label',`Load checkpoint ${s.n}`);g.dataset.k=k;
+  });
+  if(!slots.length)txt(G.gE,390,120,'no checkpoints yet');
+  txt(G.gE,390,372,'keeps the last five');
+  $('#gx').disabled=$('#gr').disabled=$('#gs').disabled=dead();
+  $('#gl').disabled=!slots.length;
+}
+async function change(d,msg){
+  const prev={...st};
+  st.hp=Math.max(0,Math.min(100,st.hp+d.hp));st.gold+=d.gold;st.room+=d.room;
+  const moves=[['hp',st.hp-prev.hp],['gold',st.gold-prev.gold],['room',st.room-prev.room]].filter(m=>m[1]);
+  await Promise.all(moves.map(([f,v])=>G.send('org',f,(v>0?'+':'−')+Math.abs(v))));
+  render();
+  G.log(dead()?'Health hit zero. Game over. Load a checkpoint to go back.':msg);
+}
+$('#gx').addEventListener('click',()=>G.run(async()=>{
+  if(dead())return;
+  await change({hp:-30,gold:10,room:1},`Room ${st.room+1}: found 10 gold, lost 30 health.`);
+}));
+$('#gr').addEventListener('click',()=>G.run(async()=>{
+  if(dead())return;
+  if(st.hp>=100){G.log('Health is already full.');return}
+  await change({hp:20,gold:0,room:0},'Rested: up to 20 health back.');
+}));
+$('#gs').addEventListener('click',()=>G.run(async()=>{
+  if(dead())return;
+  await G.send('org','ct','save()');
+  slots.push({n:++seq,state:{...st}});   // the game copies its own state in
+  let dropped=null;
+  if(slots.length>5)dropped=slots.shift();
+  render();G.flash('m'+(slots.length-1));
+  G.log(`The game copied its private state into Checkpoint ${seq} and handed it over. The caretaker stores it without looking inside.`+
+    (dropped?` It dropped Checkpoint ${dropped.n} to keep five: it can delete a memento without reading it.`:''));
+}));
+async function load(k){
+  const s=slots[k];if(!s)return;
+  await G.send('m'+k,'org','restore()');
+  st={...s.state};     // only the originator reads the contents
+  render();
+  await Promise.all(['hp','gold','room'].map(f=>G.send('org',f,'set')));
+  G.log(`The game opened Checkpoint ${s.n} and copied its state back: health ${st.hp}, gold ${st.gold}, room ${st.room}. The caretaker never saw those numbers.`);
+}
+$('#gl').addEventListener('click',()=>G.run(()=>load(slots.length-1)));
+const hsvg=$('#hd');
+hsvg.addEventListener('click',e=>{const g=e.target.closest('[data-k]');if(g)G.run(()=>load(+g.dataset.k))});
+hsvg.addEventListener('keydown',e=>{const g=e.target.closest('[data-k]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();G.run(()=>load(+g.dataset.k))}});
+render();
+
+/* ---------- Narrow vs wide interface, and the memory bill ---------- */
+const N=new Diagram($('#nw'),$('#nlog'));
+const og=N.node('o',{x:75,y:50,w:120,label:'Game',sub:'Originator'});
+N.node('m',{x:260,y:50,w:120,label:'Memento',sub:'sealed',hub:1});
+const cg=N.node('c',{x:445,y:50,w:120,label:'Save slots',sub:'Caretaker'});
+N.edge('o','m',{arrow:'none',label:'wide'});
+N.edge('m','c',{arrow:'none',dash:1,label:'narrow'});
+[[75,'reads and writes','the state inside'],[260,'health, gold, room','copied at save time'],[445,'stores, returns,','deletes. No reads.']]
+  .forEach(([x,a,b])=>{txt(N.gE,x,110,a);txt(N.gE,x,130,b)});
+for(const [g,who] of [[og,'Originator opens the memento'],[cg,'Caretaker tries to open the memento']]){
+  g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',who);
+}
+const openO=()=>N.run(async()=>{
+  await N.send('o','m','read');
+  await N.send('m','o','state');
+  N.log('The originator read the saved health, gold and room. It made the memento, so it may see inside.');
+});
+const openC=()=>N.run(async()=>{
+  await N.send('c','m','read?');
+  N.cls('m','acc',true);N.sub('m','refused');
+  N.log('Refused. The caretaker only has the narrow interface. In TypeScript the concrete memento class is not exported, so there is nothing to call.');
+  await sleep(900);
+  N.cls('m','acc',false);N.sub('m','sealed');
+});
+$('#no').addEventListener('click',openO);
+$('#nc').addEventListener('click',openC);
+for(const [g,f] of [[og,openO],[cg,openC]]){
+  g.addEventListener('click',f);
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}});
+}
+const SIZES=[10,100,1000,10000,50000];   // KB
+const kb=v=>v>=1000?`${+(v/1000).toFixed(1)} MB`:`${v} KB`;
+function mem(){
+  const size=SIZES[+$('#nsz').value],steps=+$('#nst').value;
+  $('#nszv').textContent=kb(size);$('#nstv').textContent=steps;
+  const full=size*steps/1000,inc=(size+steps)/1000;   // MB; about 1 KB of changes per step
+  const r=v=>+v.toFixed(v<1?2:1);
+  bars($('#nbars'),[
+    {label:'A full snapshot per step (MB)',val:r(full),on:true},
+    {label:'One snapshot plus changes only (MB)',val:r(inc)}
+  ],Math.max(full,inc,0.01));
+}
+$('#nsz').addEventListener('input',mem);$('#nst').addEventListener('input',mem);
+mem();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Behavioral patterns compared · GoF design patterns</title>
+<meta name="description" content="All eleven Gang of Four behavioral patterns compared: animated mini diagrams of each pattern's shape, the families they fall into, a side-by-side table, how to tell confusable pairs apart, and which one fits your problem.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="behavioral">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<header class="band alt">
+  <div class="wrap">
+    <h1>Behavioral patterns compared</h1>
+    <p class="lede">Eleven patterns about who does the work and how objects talk. Most of them move one thing that varies into its own object: an algorithm, a state, a request, a traversal or a conversation. Press play to see the shape of each one.</p>
+    <div class="ctl"><button id="mplay" type="button" class="go">Play all eleven</button></div>
+    <div class="minis" id="minis"></div>
+  </div>
+</header>
+
+<section class="band" id="families">
+  <div class="wrap">
+    <h2>Four families, following the GoF book's own discussion</h2>
+    <div class="pairs">
+      <article>
+        <h3>Encapsulating what varies</h3>
+        <p>Each of these turns one changeable aspect into an object of its own: <a href="../strategy/">Strategy</a> an algorithm, <a href="../state/">State</a> state-dependent behaviour, <a href="../mediator/">Mediator</a> the protocol between objects, and <a href="../iterator/">Iterator</a> how a collection is walked. <a href="../template-method/">Template Method</a> does the same with inheritance instead of a separate object.</p>
+      </article>
+      <article>
+        <h3>Objects as arguments</h3>
+        <p><a href="../command/">Command</a>, <a href="../memento/">Memento</a> and <a href="../visitor/">Visitor</a> each create an object whose job is to be passed around and used later. A command gets executed, a memento gets handed back for restoring, and a visitor is passed to every element it walks over.</p>
+      </article>
+      <article>
+        <h3>Decoupling senders from receivers</h3>
+        <p><a href="../chain-of-responsibility/">Chain of Responsibility</a>, <a href="../command/">Command</a>, <a href="../mediator/">Mediator</a> and <a href="../observer/">Observer</a> all stop a sender from naming its receiver, each with a different shape and trade-off. See the table below.</p>
+      </article>
+      <article>
+        <h3>Working over structures</h3>
+        <p><a href="../interpreter/">Interpreter</a>, <a href="../iterator/">Iterator</a> and <a href="../visitor/">Visitor</a> deal with object structures, usually <a href="../composite/">Composite</a> trees. Interpreter evaluates them, Iterator walks them, and Visitor runs new operations over them.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="decoupling">
+  <div class="wrap">
+    <h2>Four ways to decouple a sender from its receiver</h2>
+    <div class="tw">
+      <table class="stack wide">
+        <thead><tr><th></th><th>Chain of Responsibility</th><th>Command</th><th>Mediator</th><th>Observer</th></tr></thead>
+        <tbody>
+          <tr><th>Shape</th><td>Line: sender → h1 → h2 → …</td><td>Sender → command object → receiver</td><td>Star: peers ↔ hub</td><td>Fan-out: one → many</td></tr>
+          <tr><th>Direction</th><td>One-way, forward along the chain</td><td>One-way; the invoker triggers, the command calls the receiver</td><td>Two-way. Colleagues report in, the mediator calls out.</td><td>One-way. The subject pushes to observers.</td></tr>
+          <tr><th>Who receives</th><td>The first handler that accepts, or no one</td><td>The receiver bound into the command</td><td>The colleagues the mediator's rules pick</td><td>Every current subscriber</td></tr>
+          <tr><th>Who knows whom</th><td>The sender knows the first handler. Each handler knows only its successor.</td><td>The invoker knows only the Command interface. The command knows its receiver.</td><td>Colleagues know the mediator. The mediator knows every colleague.</td><td>The subject knows only the Observer interface. Observers know the subject.</td></tr>
+          <tr><th>Where the logic lives</th><td>Spread across handlers. Their order is part of the policy.</td><td>In each command's <code>execute()</code></td><td>Centralised in the mediator</td><td>Spread across observers</td></tr>
+          <tr><th>Changes at runtime</th><td>Handlers can be added, removed or reordered</td><td>Commands can be swapped, queued, logged and undone</td><td>Rarely. The rules are in code.</td><td>Observers attach and detach freely</td></tr>
+          <tr><th>Main risk</th><td>Requests silently go unhandled</td><td>A class explosion of tiny commands</td><td>The mediator becomes a god object</td><td>Unordered cascades and leaked subscriptions</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="all">
+  <div class="wrap">
+    <h2>All eleven side by side</h2>
+    <div class="tw">
+      <table class="stack wide">
+        <thead><tr><th>Pattern</th><th>What it puts in an object</th><th>Who chooses at runtime</th><th>Main risk</th><th>You've used it as</th></tr></thead>
+        <tbody>
+          <tr><th><a href="../chain-of-responsibility/">Chain of Responsibility</a></th><td>The decision of who handles a request</td><td>Each handler, in chain order</td><td>Requests nobody handles</td><td>Web middleware, event bubbling</td></tr>
+          <tr><th><a href="../command/">Command</a></th><td>A request with its arguments</td><td>The invoker picks a command object</td><td>Many tiny classes</td><td>Undo stacks, job queues, Redux actions</td></tr>
+          <tr><th><a href="../interpreter/">Interpreter</a></th><td>Each grammar rule</td><td>The shape of the expression tree</td><td>Doesn't scale to big grammars</td><td>Regex engines, rule and filter languages</td></tr>
+          <tr><th><a href="../iterator/">Iterator</a></th><td>A traversal and its position</td><td>The client picks an iterator</td><td>Changing a collection while iterating it</td><td><code>for…of</code>, generators, Java <code>Iterator</code></td></tr>
+          <tr><th><a href="../mediator/">Mediator</a></th><td>How a group of objects interact</td><td>The mediator</td><td>A god object</td><td>Dialog controllers, MediatR</td></tr>
+          <tr><th><a href="../memento/">Memento</a></th><td>A snapshot of internal state</td><td>The caretaker decides when to restore</td><td>Memory cost of snapshots</td><td>Editor undo, game saves</td></tr>
+          <tr><th><a href="../observer/">Observer</a></th><td>Who wants to hear about a change</td><td>Observers subscribe themselves</td><td>Cascades, leaked listeners</td><td>DOM events, RxJS, signals</td></tr>
+          <tr><th><a href="../state/">State</a></th><td>Behaviour for one state</td><td>The current state object, which switches itself</td><td>Many small state classes</td><td>Workflows, connection and UI state machines</td></tr>
+          <tr><th><a href="../strategy/">Strategy</a></th><td>An algorithm</td><td>The client configures the context</td><td>Clients must know the options</td><td>Sort comparators, auth strategies</td></tr>
+          <tr><th><a href="../template-method/">Template Method</a></th><td>The fixed outline of an algorithm</td><td>Fixed at compile time by the subclass</td><td>Rigid inheritance hierarchies</td><td>Framework base classes and hooks</td></tr>
+          <tr><th><a href="../visitor/">Visitor</a></th><td>An operation over a whole hierarchy</td><td>The client picks a visitor</td><td>Adding element types is painful</td><td>Compiler and linter AST passes</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="pairs">
+  <div class="wrap">
+    <h2>How to tell them apart</h2>
+    <div class="pairs">
+      <article>
+        <h3><a href="../strategy/">Strategy</a> vs <a href="../state/">State</a></h3>
+        <p>They have the same class diagram: a context delegates to an interchangeable object. With Strategy, the client chooses the algorithm and it rarely changes. With State, the state objects switch the context from one state to the next themselves.</p>
+        <p class="tell"><b>Tell-tale sign:</b> do the delegate objects know about each other and trigger transitions? Then it's State.</p>
+      </article>
+      <article>
+        <h3><a href="../strategy/">Strategy</a> vs <a href="../template-method/">Template Method</a></h3>
+        <p>Both vary part of an algorithm. Template Method uses inheritance: a subclass overrides steps, fixed at compile time. Strategy uses composition: you swap the whole algorithm at runtime.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is the varying part a method you override, or an object you pass in?</p>
+      </article>
+      <article>
+        <h3><a href="../command/">Command</a> vs <a href="../strategy/">Strategy</a></h3>
+        <p>Both wrap behaviour in an object. A command describes <em>what</em> to do: a request to run now, later or in reverse. A strategy describes <em>how</em> to do one job the context already has.</p>
+        <p class="tell"><b>Tell-tale sign:</b> would it make sense to queue it, log it or undo it? Then it's a command.</p>
+      </article>
+      <article>
+        <h3><a href="../command/">Command</a> vs <a href="../memento/">Memento</a> for undo</h3>
+        <p>A command can undo itself by running its inverse. A memento restores a saved snapshot instead. Inverses are cheap but hard to get right for complex operations; snapshots are simple but cost memory. Editors often combine them.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does undo replay a reverse action, or put back a saved state?</p>
+      </article>
+      <article>
+        <h3><a href="../iterator/">Iterator</a> vs <a href="../visitor/">Visitor</a></h3>
+        <p>Iterator hands you elements one at a time, and you decide what to do with each. Visitor brings the operation to the elements, and each element picks the right method through double dispatch.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the code differ by element type? Visitor handles that; an iterator alone doesn't.</p>
+      </article>
+      <article>
+        <h3><a href="../interpreter/">Interpreter</a> vs <a href="../visitor/">Visitor</a></h3>
+        <p>Both work over a tree. Interpreter puts <code>interpret()</code> in every node class, which is natural for one operation. When you need many operations (evaluate, print, type-check), move each into a visitor.</p>
+        <p class="tell"><b>Tell-tale sign:</b> one operation on the nodes, or many?</p>
+      </article>
+      <article>
+        <h3><a href="../mediator/">Mediator</a> vs <a href="../observer/">Observer</a></h3>
+        <p>Observer is one-way: the subject broadcasts and doesn't care who listens. A mediator is two-way and decides who reacts. Mediators are often built on Observer.</p>
+        <p class="tell"><b>Tell-tale sign:</b> rules like "when X changes, tell Y" mean a mediator; a plain loop over listeners means a subject.</p>
+      </article>
+      <article>
+        <h3><a href="../observer/">Observer</a> vs <a href="../chain-of-responsibility/">Chain of Responsibility</a></h3>
+        <p>Observer delivers to every subscriber. A classic chain delivers to at most one handler. DOM events use both: listeners on each element, and bubbling up a chain that <code>stopPropagation()</code> ends.</p>
+        <p class="tell"><b>Tell-tale sign:</b> should everyone hear it, or should one handler answer it?</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="fit">
+  <div class="wrap">
+    <h2>Which one fits?</h2>
+    <ol class="steps">
+      <li><span>A request could be handled by one of several objects, and the sender shouldn't pick.</span><a href="../chain-of-responsibility/">Chain of Responsibility</a></li>
+      <li><span>You want to queue, log, schedule or undo actions.</span><a href="../command/">Command</a></li>
+      <li><span>Users write sentences in a small language that you must evaluate.</span><a href="../interpreter/">Interpreter</a></li>
+      <li><span>Clients need to walk a collection without knowing how it's stored.</span><a href="../iterator/">Iterator</a></li>
+      <li><span>Several peers react to each other, and the wiring between them is tangled.</span><a href="../mediator/">Mediator</a></li>
+      <li><span>You need to roll an object back to an earlier state without exposing its internals.</span><a href="../memento/">Memento</a></li>
+      <li><span>One object changes, and an open-ended set of others must hear about it.</span><a href="../observer/">Observer</a></li>
+      <li><span>An object's methods are full of <code>switch (state)</code>, and transitions keep growing.</span><a href="../state/">State</a></li>
+      <li><span>You need to choose between several algorithms for the same job at runtime.</span><a href="../strategy/">Strategy</a></li>
+      <li><span>Several classes share the same steps in the same order and differ in a few of them.</span><a href="../template-method/">Template Method</a></li>
+      <li><span>You keep adding operations to a stable class hierarchy.</span><a href="../visitor/">Visitor</a></li>
+    </ol>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <p>Pattern intents and groupings are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). See also the <a href="../creational/">creational</a> and <a href="../structural/">structural</a> comparisons.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram}=DP;
+const box=(d,id,x,y,label,o={})=>d.node(id,{x,y,w:o.w||96,h:o.h||30,label,hub:o.hub,cls:o.cls});
+const MINIS=[
+  ['chain-of-responsibility','Chain of Responsibility','Passed along until one handler takes it.',d=>{
+    box(d,'s',58,30,'Sender',{w:100});box(d,'h1',202,30,'Handler 1',{w:100});box(d,'h2',202,140,'Handler 2',{w:100});box(d,'h3',58,140,'Handler 3',{w:100});
+    d.edge('s','h1');d.edge('h1','h2');d.edge('h2','h3');
+  },async d=>{await d.send('s','h1');await d.send('h1','h2');d.flash('h2')}],
+  ['command','Command','A request becomes an object that can be stored.',d=>{
+    box(d,'i',60,30,'Invoker');box(d,'c',60,140,'Command',{hub:1});box(d,'r',200,140,'Receiver',{w:100});box(d,'h',200,30,'History',{w:100,cls:'ghost'});
+    d.edge('i','c');d.edge('c','r');d.edge('c','h',{dash:true});
+  },async d=>{await d.send('i','c');await d.send('c','r');await d.send('c','h')}],
+  ['interpreter','Interpreter','Each grammar rule is a node that evaluates itself.',d=>{
+    box(d,'and',130,24,'and',{w:64,hub:1});box(d,'x',50,85,'x',{w:48});box(d,'or',205,85,'or',{w:56});box(d,'y',165,146,'y',{w:44});box(d,'z',240,146,'z',{w:40});
+    d.edge('and','x');d.edge('and','or');d.edge('or','y');d.edge('or','z');
+  },async d=>{await d.send('and','x');await d.send('and','or');await Promise.all([d.send('or','y'),d.send('or','z')])}],
+  ['iterator','Iterator','A cursor walks the items one at a time.',d=>{
+    box(d,'it',130,30,'Iterator',{hub:1});
+    [1,2,3,4].forEach(i=>box(d,'i'+i,40+(i-1)*60,135,String(i),{w:44}));
+  },async d=>{for(const i of [1,2,3,4])await d.send('it','i'+i)}],
+  ['mediator','Mediator','Two-way, through a hub that decides who reacts.',d=>{
+    box(d,'M',130,85,'Mediator',{w:92,h:34,hub:1});
+    [['A',40,24],['B',220,24],['C',40,146],['D',220,146]].forEach(([id,x,y])=>{box(d,id,x,y,id,{w:60});d.edge(id,'M',{arrow:'both'})});
+  },async d=>{await d.send('A','M');await Promise.all([d.send('M','C'),d.send('M','D')])}],
+  ['memento','Memento','A sealed snapshot is kept outside, then handed back.',d=>{
+    box(d,'o',62,35,'Originator',{w:104});box(d,'c',200,35,'Caretaker',{w:100});box(d,'m',130,140,'Memento',{w:92,hub:1});
+    d.edge('o','m');d.edge('m','c');d.edge('c','o',{dash:true});
+  },async d=>{await d.send('o','m','save');await d.send('m','c');await d.send('c','o','restore')}],
+  ['observer','Observer','One-way fan-out to every subscriber.',d=>{
+    box(d,'S',56,85,'Subject',{w:94,h:34,hub:1});
+    ['O1','O2','O3'].forEach((id,i)=>{box(d,id,202,24+i*61,'Observer',{w:100});d.edge('S',id)});
+  },async d=>{await Promise.all(['O1','O2','O3'].map(id=>d.send('S',id)))}],
+  ['state','State','The context delegates to its current state, which swaps itself.',d=>{
+    box(d,'ctx',56,85,'Context',{w:92,h:34,hub:1});
+    [['s1','Draft'],['s2','Review'],['s3','Live']].forEach(([id,l],i)=>{box(d,id,202,24+i*61,l,{w:100});d.edge('ctx',id,{dash:true})});
+  },async d=>{d.cls('s1','acc',true);await d.send('ctx','s1');d.cls('s1','acc',false);d.cls('s2','acc',true);await d.send('ctx','s2');d.cls('s2','acc',false)}],
+  ['strategy','Strategy','The client plugs in one algorithm of several.',d=>{
+    box(d,'ctx',56,85,'Context',{w:92,h:34,hub:1});
+    ['A','B','C'].forEach((id,i)=>{box(d,id,202,24+i*61,'Strategy '+id,{w:100});d.edge('ctx',id,{dash:true})});
+  },async d=>{await d.send('ctx','A');await d.send('ctx','C')}],
+  ['template-method','Template Method','A fixed outline; a subclass fills in one step.',d=>{
+    box(d,'a',130,24,'open()',{w:120});box(d,'b',130,85,'parse()',{w:120,cls:'acc'});box(d,'c',130,146,'save()',{w:120});
+    d.edge('a','b');d.edge('b','c');
+  },async d=>{d.flash('a');await d.send('a','b');await d.send('b','c')}],
+  ['visitor','Visitor','accept() then visit(): double dispatch.',d=>{
+    box(d,'cl',130,28,'Client');box(d,'e',58,140,'Circle',{w:100});box(d,'v',202,140,'AreaVisitor',{w:104,hub:1});
+    d.edge('cl','e');d.edge('e','v');
+  },async d=>{await d.send('cl','e','accept');await d.send('e','v','visit')}]
+];
+const host=$('#minis');
+const players=MINIS.map(([slug,name,cap,draw,play])=>{
+  const f=document.createElement('figure');
+  const svg=mk('svg',{id:'m-'+slug,class:'dg',viewBox:'0 0 260 170',role:'img','aria-label':name+': '+cap});
+  const fc=document.createElement('figcaption');
+  const a=document.createElement('a');a.href='../'+slug+'/';
+  const b=document.createElement('b');b.textContent=name;a.appendChild(b);
+  fc.append(a,cap);f.append(svg,fc);host.appendChild(f);
+  const d=new Diagram(svg);draw(d);
+  return()=>d.run(()=>play(d));
+});
+$('#mplay').addEventListener('click',()=>players.forEach(p=>p()));
+}
+</script>
+</body>
+</html>

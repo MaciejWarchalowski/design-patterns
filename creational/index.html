@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creational patterns compared · GoF design patterns</title>
+<meta name="description" content="The five Gang of Four creational patterns side by side: Abstract Factory, Builder, Factory Method, Prototype and Singleton. Animated diagrams, a comparison table, the pairs people confuse most, and a guide to choosing one.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="creational">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: five shapes of object creation -->
+<header class="band alt">
+  <div class="wrap">
+    <p class="kicker"><a href="../">All 23 patterns</a></p>
+    <h1>Creational patterns compared</h1>
+    <p class="lede">Creational patterns decide who chooses the class of a new object, and when. Four of them hide which concrete class gets made, so the code that uses an object doesn't depend on it. The fifth, Singleton, controls how many instances exist at all.</p>
+    <div class="ctl"><button id="play" type="button" class="go">Play all five</button></div>
+    <div class="minis">
+      <figure><svg id="m1" class="dg" viewBox="0 0 260 170" role="img" aria-label="Abstract Factory: a client asks one factory, which creates three matching products"></svg><figcaption><b>Abstract Factory</b>One object creates a matching family.</figcaption></figure>
+      <figure><svg id="m2" class="dg" viewBox="0 0 260 170" role="img" aria-label="Builder: a director sends three steps to a builder, which then produces the product"></svg><figcaption><b>Builder</b>Several steps, then one finished product.</figcaption></figure>
+      <figure><svg id="m3" class="dg" viewBox="0 0 260 170" role="img" aria-label="Factory Method: a creator calls create on its subclass, which makes the product"></svg><figcaption><b>Factory Method</b>The base class asks; a subclass decides.</figcaption></figure>
+      <figure><svg id="m4" class="dg" viewBox="0 0 260 170" role="img" aria-label="Prototype: one prototype is cloned into three copies"></svg><figcaption><b>Prototype</b>New objects are copies of a configured one.</figcaption></figure>
+      <figure><svg id="m5" class="dg" viewBox="0 0 260 170" role="img" aria-label="Singleton: three clients all reach the same single instance"></svg><figcaption><b>Singleton</b>Every caller gets the same instance.</figcaption></figure>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="patterns">
+  <div class="wrap">
+    <h2>The five creational patterns</h2>
+    <div class="tiles">
+      <a href="../abstract-factory/"><b>Abstract Factory</b><span>Create families of related objects without naming their concrete classes.</span></a>
+      <a href="../builder/"><b>Builder</b><span>Build a complex object step by step; the same steps can make different results.</span></a>
+      <a href="../factory-method/"><b>Factory Method</b><span>Let subclasses decide which class to create through an overridable method.</span></a>
+      <a href="../prototype/"><b>Prototype</b><span>Make new objects by copying an existing one.</span></a>
+      <a href="../singleton/"><b>Singleton</b><span>Make sure a class has one instance with one global access point.</span></a>
+    </div>
+
+    <h3>Two ways to stop naming classes</h3>
+    <p>The GoF book points out that there are two basic ways to make a system independent of the classes it creates. The first is <strong>inheritance</strong>: subclass the class that does the creating. That is <a href="../factory-method/">Factory Method</a>. It is the simplest, but changing the product can mean writing a new subclass, and that change can ripple through a hierarchy.</p>
+    <p>The second is <strong>composition</strong>: give the creating job to a separate object and pass that object in. <a href="../abstract-factory/">Abstract Factory</a>, <a href="../builder/">Builder</a> and <a href="../prototype/">Prototype</a> all do this. The factory object makes several kinds of product, the builder assembles one complex product over several steps, and the prototype makes new objects by copying itself. <a href="../singleton/">Singleton</a> sits apart: it doesn't hide which class is made, it limits how many instances exist.</p>
+    <p>The book compares them on a drawing editor in which each tool creates one kind of shape. Factory Method needs a tool subclass per shape. Abstract Factory needs a factory class per shape. Prototype needs a single tool class, configured with the shape to copy, and so the fewest new classes. Its advice is that designs often start with Factory Method because it is easiest, and move to one of the others when they turn out to need more flexibility.</p>
+  </div>
+</section>
+
+<section class="band alt" id="table">
+  <div class="wrap">
+    <h2>Side by side</h2>
+    <div class="tw">
+      <table class="stack wide">
+        <thead><tr><th></th><th>Abstract Factory</th><th>Builder</th><th>Factory Method</th><th>Prototype</th><th>Singleton</th></tr></thead>
+        <tbody>
+          <tr><th>What you can vary</th><td>Which family of products is used</td><td>How a complex object is represented, and how it is assembled</td><td>Which class a subclass creates</td><td>Which class, and which configuration, is instantiated</td><td>That there is exactly one instance</td></tr>
+          <tr><th>Who picks the concrete class</th><td>The factory object the client was given</td><td>The builder the client chose</td><td>The creator subclass</td><td>Whichever prototype instance is copied</td><td>The singleton class itself</td></tr>
+          <tr><th>Mechanism</th><td>Composition: an object you pass in</td><td>Composition: a builder, often driven by a director</td><td>Inheritance: an overridden method</td><td>Composition: a <code>clone()</code> method on the product</td><td>A private constructor and a static field</td></tr>
+          <tr><th>When the object is made</th><td>Straight away, one call per product</td><td>At the end, after several steps</td><td>Whenever the creator's logic needs one</td><td>Straight away, as a copy</td><td>On first access, then never again</td></tr>
+          <tr><th>What the client depends on</th><td>The factory and product interfaces</td><td>The builder interface, and the concrete builder for the result</td><td>The creator's base class</td><td>The prototype interface, or a registry key</td><td>The class and its access method</td></tr>
+          <tr><th>Adding a new kind</th><td>New family: one factory class. New product kind: change every factory.</td><td>New representation: one builder class</td><td>One creator subclass per product</td><td>Register another instance; no class if only state differs</td><td>Not applicable</td></tr>
+          <tr><th>Can change at runtime</th><td>Yes, by passing a different factory</td><td>Yes, by passing a different builder</td><td>No, fixed when you pick the subclass</td><td>Yes, prototypes can be added and removed</td><td>No</td></tr>
+          <tr><th>Main risk</th><td>Adding a product kind is expensive</td><td>Extra classes; a director is overkill for one format</td><td>Subclassing just to change one class</td><td>Shallow copies that share mutable state</td><td>Global state, hidden dependencies, order-dependent tests</td></tr>
+          <tr><th>Typical examples</th><td>JDBC <code>Connection</code>, ADO.NET <code>DbProviderFactory</code></td><td><code>StringBuilder</code>, <code>HttpRequest.newBuilder()</code>, Lombok <code>@Builder</code></td><td><code>Iterable.iterator()</code>, <code>URLStreamHandler.openConnection()</code></td><td><code>cloneNode()</code>, <code>structuredClone()</code>, Unity <code>Instantiate()</code></td><td><code>Runtime.getRuntime()</code>, module-level instances</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="pairs">
+  <div class="wrap">
+    <h2>How to tell them apart</h2>
+    <div class="pairs">
+      <article>
+        <h3><a href="../factory-method/">Factory Method</a> vs <a href="../abstract-factory/">Abstract Factory</a></h3>
+        <p>A factory method is one overridable method inside a class that also does other work; you choose the product by choosing the subclass. An abstract factory is a separate object whose whole job is creating a family of products; you choose it by passing a different instance. Concrete factories are often written as a set of factory methods, which is why the two get mixed up.</p>
+        <p class="tell"><b>Tell-tale sign:</b> is the hook a method you override, or an object you hand in?</p>
+      </article>
+      <article>
+        <h3><a href="../abstract-factory/">Abstract Factory</a> vs <a href="../builder/">Builder</a></h3>
+        <p>Both hide concrete classes behind an interface the client calls. An abstract factory returns a finished product from every call, and its point is that the products match each other. A builder takes many calls to make one product and hands it over only at the end.</p>
+        <p class="tell"><b>Tell-tale sign:</b> a finished object from every call, or only from the last one?</p>
+      </article>
+      <article>
+        <h3><a href="../prototype/">Prototype</a> vs <a href="../factory-method/">Factory Method</a></h3>
+        <p>Both create objects without the caller naming a class. Factory Method chooses by subclass, so the set of kinds is fixed when the code is written. Prototype chooses by instance, so kinds can be configured and registered while the program runs. The cost moves to copying: every class needs a correct <code>clone()</code>.</p>
+        <p class="tell"><b>Tell-tale sign:</b> do new kinds need new classes, or just new configured objects?</p>
+      </article>
+      <article>
+        <h3><a href="../prototype/">Prototype</a> vs <a href="../abstract-factory/">Abstract Factory</a></h3>
+        <p>These can compete or cooperate. An abstract factory can be built from prototypes: it holds one configured instance per product kind and clones it on request. A new family is then a new set of instances, not a new factory subclass.</p>
+        <p class="tell"><b>Tell-tale sign:</b> if every create method is <code>return this.proto.clone()</code>, you are using both.</p>
+      </article>
+      <article>
+        <h3><a href="../singleton/">Singleton</a> and the others</h3>
+        <p>Singleton answers a different question: how many, not which class. It often appears alongside the others, because one concrete factory, one director or one prototype registry per application is usually enough. Before reaching for it, consider creating that one instance at startup and passing it in.</p>
+        <p class="tell"><b>Tell-tale sign:</b> a static <code>getInstance()</code> means Singleton; a <code>create…()</code> method means one of the other four.</p>
+      </article>
+      <article>
+        <h3><a href="../builder/">Builder</a> vs <a href="../factory-method/">Factory Method</a></h3>
+        <p>A factory method decides <em>which</em> class to create, in one call. A builder decides <em>how</em> to put an object together, over several calls. A builder whose only step is <code>build()</code> is really just a factory.</p>
+        <p class="tell"><b>Tell-tale sign:</b> if one call with a few arguments would do, you don't need a builder.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="choose">
+  <div class="wrap">
+    <h2>Which one fits?</h2>
+    <ol class="steps">
+      <li><span>A class has real logic that needs a new object, and its subclasses should decide which class that object is.</span><a href="../factory-method/">Factory Method</a></li>
+      <li><span>Code must work with one of several families of related objects, and the parts must always match.</span><a href="../abstract-factory/">Abstract Factory</a></li>
+      <li><span>An object takes several steps or many optional settings to build, or the same steps should produce different formats.</span><a href="../builder/">Builder</a></li>
+      <li><span>The kinds of object are set up at runtime, differ only in their values, or are expensive to build from scratch.</span><a href="../prototype/">Prototype</a></li>
+      <li><span>There must be exactly one instance, and you can't simply create it at startup and pass it in.</span><a href="../singleton/">Singleton</a></li>
+    </ol>
+    <p class="small" style="margin-top:16px">If none of these applies, a constructor or a plain function that returns the object is the right answer.</p>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <p>Pattern intents and the comparison of creational patterns are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names in the diagrams are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,Diagram}=DP;
+
+/* ---------- One small animated diagram per pattern ---------- */
+const MINI=[
+  ['m1',d=>{
+    d.node('C',{x:36,y:85,w:62,h:30,label:'Client'});
+    d.node('F',{x:122,y:85,w:80,h:34,label:'Factory',hub:1});
+    d.edge('C','F');
+    ['Button','Box','Menu'].forEach((l,i)=>{d.node('P'+i,{x:216,y:28+i*57,w:76,h:30,label:l});d.edge('F','P'+i)});
+  },async d=>{await d.send('C','F');await Promise.all([0,1,2].map(i=>d.send('F','P'+i)))}],
+  ['m2',d=>{
+    d.node('D',{x:62,y:32,w:104,h:32,label:'Director'});
+    d.node('B',{x:62,y:138,w:104,h:34,label:'Builder',hub:1});
+    d.node('P',{x:200,y:138,w:96,h:32,label:'Product'});
+    d.edge('D','B');d.edge('B','P');
+  },async d=>{for(const s of ['1','2','3'])await d.send('D','B',s);await d.send('B','P')}],
+  ['m3',d=>{
+    d.node('C',{x:75,y:32,w:118,h:34,label:'Creator',hub:1});
+    d.node('S',{x:75,y:138,w:118,h:32,label:'Subclass'});
+    d.node('P',{x:208,y:138,w:84,h:32,label:'Product'});
+    d.edge('S','C',{dash:1});d.edge('S','P');
+  },async d=>{await d.send('C','S','create()');await d.send('S','P')}],
+  ['m4',d=>{
+    d.node('P',{x:62,y:85,w:104,h:34,label:'Prototype',hub:1});
+    [0,1,2].forEach(i=>{d.node('K'+i,{x:208,y:28+i*57,w:80,h:30,label:'Copy'});d.edge('P','K'+i,{dash:1})});
+  },async d=>{for(const i of [0,1,2])await d.send('P','K'+i,'clone')}],
+  ['m5',d=>{
+    d.node('I',{x:196,y:85,w:104,h:34,label:'Instance',hub:1});
+    [0,1,2].forEach(i=>{d.node('C'+i,{x:44,y:28+i*57,w:72,h:30,label:'Client'});d.edge('C'+i,'I')});
+  },async d=>{await Promise.all([0,1,2].map(i=>d.send('C'+i,'I')))}]
+];
+const players=MINI.map(([id,draw,play])=>{const d=new Diagram($('#'+id));draw(d);return()=>d.run(()=>play(d))});
+$('#play').addEventListener('click',()=>players.forEach(f=>f()));
+}
+</script>
+</body>
+</html>

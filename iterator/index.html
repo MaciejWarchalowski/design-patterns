@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iterator pattern · GoF design patterns</title>
+<meta name="description" content="Interactive explainer of the Gang of Four Iterator pattern: two independent iterators walking one folder tree depth-first and breadth-first, the same loop over an array, a linked list and a tree, TypeScript code, and how it differs from Visitor and Observer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="iterator">
+
+<nav class="top" id="top" aria-label="Site"><a class="home" href="../">GoF design patterns</a></nav>
+
+<!-- HERO: two iterators over one tree, each with its own position -->
+<header class="band alt">
+  <div class="wrap hero">
+    <figure>
+      <svg id="hd" class="dg" viewBox="0 0 520 360" role="img" aria-label="A folder tree with two iterators below it. Each iterator moves its own cursor through the tree when asked for the next element."></svg>
+      <figcaption>Two iterators walk the same folder tree. Each keeps its own position and its own list of what to visit next. Red marks A's position, black marks B's.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker"><a href="../behavioral/">Behavioral pattern</a></p>
+      <h1>Iterator</h1>
+      <p class="lede">Let clients step through a collection one element at a time without knowing how it is stored. Each iterator keeps its own position, so several walks, in different orders, can run over the same collection at once.</p>
+      <div class="ctl">
+        <button id="na" type="button" class="go">A.next()</button>
+        <button id="nb" type="button" class="go">B.next()</button>
+        <button id="nr" type="button">Reset both</button>
+      </div>
+      <div class="ctl">
+        <span>B walks:</span>
+        <div class="seg" role="group" aria-label="Iterator B traversal">
+          <button id="bb" type="button" aria-pressed="true">Breadth-first</button>
+          <button id="bf" type="button" aria-pressed="false">Only .ts files</button>
+        </div>
+      </div>
+      <p class="small" id="sa"></p>
+      <p class="small" id="sb"></p>
+      <ul class="log" id="hlog"><li>Press A.next() or B.next(). Neither iterator affects the other.</li></ul>
+    </div>
+  </div>
+</header>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>The collection hands out cursors, and the client only asks for the next element</h2>
+    <div class="g2">
+      <div>
+        <h3 style="margin-top:0">The problem</h3>
+        <p>To loop over a collection, the client has to know how it is stored: indexes for an array, <code>next</code> pointers for a linked list, recursion for a tree. Change the storage and every loop breaks. And if the collection itself tracks a "current position", only one walk can be in progress at a time.</p>
+        <h3>The fix</h3>
+        <p>Move traversal into a separate iterator object. The collection creates iterators through a factory method, such as <code>createIterator()</code> or <code>[Symbol.iterator]()</code>. Each iterator keeps its own position behind a tiny interface: give me the next element, and tell me when you're done. The client loops over that interface only, and different iterator classes give different orders over the same data.</p>
+        <h3>Roles</h3>
+        <dl class="roles">
+          <dt>Iterator</dt><dd>The interface for walking. The book uses <code>first()</code>, <code>next()</code>, <code>isDone()</code> and <code>currentItem()</code>; JavaScript folds them into <code>next()</code>, which returns <code>{value, done}</code>.</dd>
+          <dt>ConcreteIterator</dt><dd>Implements one traversal and remembers where it is.</dd>
+          <dt>Aggregate</dt><dd>The collection interface, with a method that creates an iterator.</dd>
+          <dt>ConcreteAggregate</dt><dd>Returns the right iterator for its own storage.</dd>
+        </dl>
+        <h3>Use it when</h3>
+        <ul class="pl">
+          <li>Clients should loop over a collection without depending on how it is stored.</li>
+          <li>You need several walks over the same collection at once, or more than one order.</li>
+          <li>You want one loop syntax for many kinds of collection.</li>
+        </ul>
+        <p class="mute">The GoF book's example is a <code>List</code> with a <code>ListIterator</code>, next to a <code>SkipList</code> with its own iterator. Client code written against the abstract <code>Iterator</code> works with both, and a factory method, <code>CreateIterator</code>, picks the right one.</p>
+      </div>
+      <figure>
+        <svg id="sd" class="dg" viewBox="0 0 520 330" role="img" aria-label="A client reading five values from an array, a linked list or a binary search tree, either directly or through an iterator"></svg>
+        <div class="ctl">
+          <div class="seg" role="group" aria-label="Storage">
+            <button id="s1" type="button" aria-pressed="true">Array</button>
+            <button id="s2" type="button" aria-pressed="false">Linked list</button>
+            <button id="s3" type="button" aria-pressed="false">Tree</button>
+          </div>
+          <div class="seg" role="group" aria-label="How the client loops">
+            <button id="m1" type="button" aria-pressed="true">Without iterator</button>
+            <button id="m2" type="button" aria-pressed="false">With iterator</button>
+          </div>
+        </div>
+        <div class="code"><pre id="scode"></pre></div>
+        <div class="ctl"><button id="sgo" type="button" class="go">Run the loop</button><span class="small" id="sout"></span></div>
+        <figcaption>Pick a storage and run the loop. Without an iterator, the client's code changes with each storage. With one, it stays the same.</figcaption>
+        <ul class="log" id="slog"><li>Switch the storage and compare the client code.</li></ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CODE AND PRACTICE -->
+<section class="band alt" id="code">
+  <div class="wrap">
+    <h2>In code and in the wild</h2>
+    <div class="g2">
+      <div class="code">
+        <header role="tablist" aria-label="Iterator examples">
+          <button type="button" role="tab" aria-selected="true" aria-controls="tc1">Tree walks · TypeScript</button>
+          <button type="button" class="cp">Copy</button>
+        </header>
+<pre id="tc1"><code>interface TreeNode { name: string; children: TreeNode[]; }
+
+<span class="c">// An external iterator: the client pulls one node at a time</span>
+class DepthFirst implements Iterator&lt;TreeNode&gt; {
+  private stack: TreeNode[];
+  constructor(root: TreeNode) { this.stack = [root]; }
+  next(): IteratorResult&lt;TreeNode&gt; {
+    const node = this.stack.pop();
+    if (!node) return { done: true, value: undefined };
+    for (let i = node.children.length - 1; i &gt;= 0; i--) this.stack.push(node.children[i]);
+    return { done: false, value: node };
+  }
+}
+
+class Folder implements Iterable&lt;TreeNode&gt; {
+  constructor(readonly root: TreeNode) {}
+  <span class="c">// Factory method: the default walk, used by for...of and spread</span>
+  [Symbol.iterator](): Iterator&lt;TreeNode&gt; { return new DepthFirst(this.root); }
+  <span class="c">// A second order, written as a generator</span>
+  *breadthFirst(): Generator&lt;TreeNode&gt; {
+    const queue = [this.root];
+    while (queue.length) {
+      const node = queue.shift()!;
+      yield node;
+      queue.push(...node.children);
+    }
+  }
+}
+
+const leaf = (name: string): TreeNode =&gt; ({ name, children: [] });
+const project = new Folder({ name: "project", children: [
+  { name: "src", children: [leaf("app.ts"), leaf("util.ts")] },
+  { name: "docs", children: [leaf("guide.md")] },
+  leaf("main.ts"),
+] });
+
+for (const n of project) console.log(n.name);  <span class="c">// project, src, app.ts, ...</span>
+const names = [...project.breadthFirst()].map(n =&gt; n.name);
+
+<span class="c">// Two iterators over one tree, each with its own position</span>
+const a = project[Symbol.iterator](), b = project[Symbol.iterator]();
+a.next(); a.next(); b.next();   <span class="c">// a is at src, b is at project</span></code></pre>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Where you see it</h3>
+        <ul class="pl">
+          <li><strong>JavaScript's iteration protocol:</strong> <code>[Symbol.iterator]()</code> returns an object whose <code>next()</code> gives <code>{value, done}</code>. <code>for...of</code>, spread, destructuring, <code>Array.from</code>, <code>Map</code> and <code>Set</code> all use it, and generator functions build iterators for you.</li>
+          <li><strong>Java:</strong> <code>Iterator</code> with <code>hasNext()</code> and <code>next()</code>, and <code>Iterable</code>, which powers the enhanced <code>for</code> loop. <code>ArrayList</code>'s iterator is fail-fast: it throws <code>ConcurrentModificationException</code> if the list is structurally changed during the loop.</li>
+          <li><strong>Python:</strong> <code>__iter__</code> and <code>__next__</code>, ending with <code>StopIteration</code>, plus generators.</li>
+          <li><strong>C#:</strong> <code>IEnumerable</code> and <code>IEnumerator</code>, with <code>yield return</code>.</li>
+          <li><strong>C++ STL:</strong> iterators let generic algorithms such as <code>std::find</code> work on any container.</li>
+          <li><strong>Database cursors:</strong> JDBC's <code>ResultSet.next()</code> steps through rows the driver can fetch from the server in batches.</li>
+        </ul>
+        <div class="pc">
+          <div>
+            <h3>Strengths</h3>
+            <ul class="pl">
+              <li>Clients don't depend on how a collection is stored.</li>
+              <li>Several walks at once, each with its own state.</li>
+              <li>New traversal orders without changing the collection.</li>
+              <li>Lazy: elements can be produced on demand, even endlessly.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Watch out for</h3>
+            <ul class="pl">
+              <li><strong>Changing the collection mid-walk.</strong> Decide whether iterators fail fast, work on a snapshot, or have undefined behaviour.</li>
+              <li>An external iterator over a recursive structure must manage its own stack. Generators hide that work.</li>
+              <li>Iterators that hold resources, such as files or cursors, must be closed. JavaScript calls an iterator's <code>return()</code> when a <code>for...of</code> loop exits early.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON WITH NEIGHBOURS -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Compared with similar patterns</h2>
+    <div class="pairs">
+      <article>
+        <h3>Iterator vs <a href="../visitor/">Visitor</a></h3>
+        <p>Both walk a structure. An iterator hands elements back to the client one at a time, and the client decides what to do with each. A visitor is handed to the elements, and the operation runs inside the walk, with double dispatch choosing a method for each element class.</p>
+        <p class="tell"><b>Tell-tale sign:</b> does the loop sit in the client, or does the structure call you back with a type-specific method?</p>
+      </article>
+      <article>
+        <h3>Iterator vs <a href="../observer/">Observer</a></h3>
+        <p>An iterator is pull: the client asks for the next value when it is ready. An observer is push: the subject sends values when they happen. The RxJS documentation sets them side by side: an iterator pulls many values, an Observable pushes them.</p>
+        <p class="tell"><b>Tell-tale sign:</b> who decides when the next value arrives, the consumer or the producer?</p>
+      </article>
+      <article>
+        <h3>Often used together</h3>
+        <p><strong>Iterator + <a href="../composite/">Composite</a>:</strong> iterators are the usual way to walk a composite tree, as in the demo above. <strong>Iterator + <a href="../factory-method/">Factory Method</a>:</strong> <code>createIterator()</code> is a factory method, so each collection returns its own iterator class behind one interface. <strong>Iterator + <a href="../memento/">Memento</a>:</strong> an iterator can save its position as a memento and resume from it later.</p>
+      </article>
+    </div>
+    <p style="margin-top:24px"><a href="../behavioral/">See all eleven behavioral patterns compared →</a></p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <nav class="pager" id="pager" aria-label="Pattern pages"></nav>
+    <p>Pattern intents are paraphrased from <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides, 1994). Names and values in the demos are sample data.</p>
+  </div>
+</footer>
+
+<script src="../assets/diagram.js"></script>
+<script src="../assets/catalog.js"></script>
+<script>
+{
+const {$,mk,Diagram,seg}=DP;
+const txt=(g,x,y,s,anchor)=>{const t=mk('text',{x,y,'text-anchor':anchor||'middle',class:'ft'},g);t.textContent=s;return t};
+
+/* ---------- Hero: two independent iterators over one tree ---------- */
+const T={id:'t0',name:'project',x:260,y:40,kids:[
+  {id:'t1',name:'src',x:130,y:135,kids:[{id:'t4',name:'app.ts',x:75,y:230},{id:'t5',name:'util.ts',x:190,y:230}]},
+  {id:'t2',name:'docs',x:310,y:135,kids:[{id:'t6',name:'guide.md',x:310,y:230}]},
+  {id:'t3',name:'main.ts',x:445,y:135}]};
+const ALL=[];(function w(n,p){n.p=p;n.type=n.kids?'folder':'file';ALL.push(n);(n.kids||[]).forEach(c=>w(c,n))})(T,null);
+const kids=n=>n.kids||[];
+
+class DFS{
+  constructor(r){this.s=[r];this.kind='depth-first'}
+  has(){return this.s.length>0}
+  next(){const n=this.s.pop();for(let i=kids(n).length-1;i>=0;i--)this.s.push(kids(n)[i]);return {n,skipped:[]}}
+  todo(){return [...this.s].reverse()}
+}
+class BFS{
+  constructor(r){this.q=[r];this.kind='breadth-first'}
+  has(){return this.q.length>0}
+  next(){const n=this.q.shift();this.q.push(...kids(n));return {n,skipped:[]}}
+  todo(){return this.q}
+}
+class OnlyTs{                       // a filtering iterator that wraps another iterator
+  constructor(r){this.inner=new DFS(r);this.kind='only .ts'}
+  has(){const c=new DFS(T);c.s=[...this.inner.s];while(c.has())if(c.next().n.name.endsWith('.ts'))return true;return false}
+  next(){const skipped=[];for(;;){const {n}=this.inner.next();if(n.name.endsWith('.ts'))return {n,skipped};skipped.push(n)}}
+  todo(){return this.inner.todo()}
+}
+
+const H=new Diagram($('#hd'),$('#hlog'));
+for(const n of ALL)H.node(n.id,{x:n.x,y:n.y,w:100,label:n.name,sub:n.type});
+for(const n of ALL)if(n.p)H.edge(n.p.id,n.id,{arrow:'none'});
+H.node('itA',{x:135,y:320,w:240,h:54,label:'A · depth-first',sub:''});
+H.node('itB',{x:390,y:320,w:240,h:54,label:'B · breadth-first',sub:''});
+txt(H.gE,260,282,'Iterator objects: each has its own position');
+
+let bMode='bfs';
+const its={},pos={},seqs={};
+function reset(which){
+  its[which]=which==='A'?new DFS(T):bMode==='bfs'?new BFS(T):new OnlyTs(T);
+  pos[which]=null;seqs[which]=[];
+}
+const short=s=>s.length>30?s.slice(0,29)+'…':s;
+function paint(){
+  for(const n of ALL){
+    const a=pos.A===n,b=pos.B===n;
+    H.cls(n.id,'acc',a);H.cls(n.id,'hub',b&&!a);
+    H.sub(n.id,n.type+(a&&b?' · A+B':a?' · A':b?' · B':''));
+  }
+  for(const w of ['A','B']){
+    const it=its[w],todo=it.todo().map(n=>n.name);
+    H.sub('it'+w,it.has()?short((it instanceof BFS?'queue: ':'stack: ')+todo.join(', ')):'done: no next element');
+  }
+  H.label('itB','B · '+its.B.kind);
+  $('#sa').textContent='A visited: '+(seqs.A.join(', ')||'nothing yet');
+  $('#sb').textContent='B visited: '+(seqs.B.join(', ')||'nothing yet');
+  $('#na').disabled=!its.A.has();$('#nb').disabled=!its.B.has();
+}
+function step(w){
+  H.run(async()=>{
+    const it=its[w],other=w==='A'?'B':'A';
+    if(!it.has()){H.log(`${w} has finished: there is no next element. Reset to start again.`);return}
+    const {n,skipped}=it.next();
+    for(const s of skipped)await H.send('it'+w,s.id,'skip');
+    await H.send('it'+w,n.id,'next()');
+    pos[w]=n;seqs[w].push(n.name);paint();
+    const k=kids(n).length,still=pos[other]?`${other} is still at ${pos[other].name}.`:`${other} hasn't moved.`;
+    let msg;
+    if(it instanceof DFS)msg=`A popped ${n.name} off its stack`+(k?` and pushed its ${k} children, so it goes deep first.`:'. It is a file, so nothing new was pushed.');
+    else if(it instanceof BFS)msg=`B took ${n.name} from the front of its queue`+(k?` and added its ${k} children to the back, so it finishes each level first.`:'. It is a file, so nothing was added.');
+    else msg=skipped.length?`B's filter skipped ${skipped.map(s=>s.name).join(', ')} and stopped at ${n.name}.`:`B's filter stopped at ${n.name}, which matches.`;
+    H.log(msg+' '+still);
+  });
+}
+$('#na').addEventListener('click',()=>step('A'));
+$('#nb').addEventListener('click',()=>step('B'));
+$('#nr').addEventListener('click',()=>H.run(async()=>{reset('A');reset('B');paint();H.log('Both iterators were recreated at the start. The tree itself never changed.')}));
+const bb=[$('#bb'),$('#bf')];
+bb.forEach((b,i)=>b.addEventListener('click',()=>{
+  seg(bb,b);
+  H.run(async()=>{bMode=i?'ts':'bfs';reset('B');paint();
+    H.log(i?'B is now a filtering iterator: it wraps a depth-first walk and only returns .ts files. A kept its position.':'B is now breadth-first again, using a queue. A kept its position.')});
+}));
+reset('A');reset('B');paint();
+
+/* ---------- Same loop, three storages ---------- */
+const S=new Diagram($('#sd'),$('#slog'));
+const VALS=['fig','kiwi','lime','pear','plum'];
+let store='array',useIt=false;
+const CAP={array:'Array',list:'Linked list',tree:'Binary search tree'};
+const CODE={
+  array:'for (let i = 0; i < a.length; i++) {\n  use(a[i]);\n}',
+  list:'for (let n = list.head; n; n = n.next) {\n  use(n.value);\n}',
+  tree:'function walk(n) {\n  if (!n) return;\n  walk(n.left); use(n.value); walk(n.right);\n}\nwalk(tree.root);',
+  it:'for (const x of collection) {\n  use(x);\n}'
+};
+const TREE={2:[260,160],0:[150,230],3:[370,230],1:[210,300],4:[430,300]};
+function access(i){return store==='array'?`a[${i}]`:store==='list'?(i?'.next':'head'):'walk()'}
+function sdraw(){
+  S.clear();
+  S.node('cl',{x:75,y:45,w:110,label:'Client'});
+  S.node('it',{x:260,y:45,w:130,label:'Iterator',hub:useIt,cls:useIt?'':'ghost'});
+  txt(S.gE,16,118,'Storage: '+CAP[store],'start');
+  if(store==='array')VALS.forEach((v,i)=>S.node('e'+i,{x:100+i*80,y:185,w:80,label:v,sub:`[${i}]`}));
+  if(store==='list'){
+    VALS.forEach((v,i)=>S.node('e'+i,{x:60+i*100,y:190,w:76,label:v}));
+    for(let i=0;i<4;i++)S.edge('e'+i,'e'+(i+1));
+    txt(S.gE,60,160,'head');
+  }
+  if(store==='tree'){
+    VALS.forEach((v,i)=>S.node('e'+i,{x:TREE[i][0],y:TREE[i][1],w:76,label:v}));
+    S.edge('e2','e0');S.edge('e2','e3');S.edge('e0','e1');S.edge('e3','e4');
+  }
+  const entry=store==='tree'?'e2':'e0';
+  if(useIt){S.edge('cl','it');S.edge('it',entry,{dash:1})}else S.edge('cl',entry,{dash:1});
+  $('#scode').textContent=useIt?CODE.it:CODE[store];
+  $('#sout').textContent='';
+}
+$('#sgo').addEventListener('click',()=>S.run(async()=>{
+  sdraw();
+  const got=[];
+  for(let i=0;i<VALS.length;i++){
+    if(useIt){await S.send('cl','it','next()');await S.send('it','e'+i,access(i))}
+    else await S.send('cl','e'+i,access(i));
+    got.push(VALS[i]);$('#sout').textContent='Client got: '+got.join(', ');
+  }
+  S.log(useIt?`The client called next() five times and never saw an index, a pointer or a child link. The iterator for the ${CAP[store].toLowerCase()} did that work.`
+    :`The client walked the ${CAP[store].toLowerCase()} itself. Switch the storage and this loop has to be rewritten.`);
+}));
+const sb=[$('#s1'),$('#s2'),$('#s3')],mb=[$('#m1'),$('#m2')];
+sb.forEach((b,i)=>b.addEventListener('click',()=>{seg(sb,b);S.run(async()=>{store=['array','list','tree'][i];sdraw();
+  S.log(useIt?`Storage is now a ${CAP[store].toLowerCase()}. The client code did not change.`:`Storage is now a ${CAP[store].toLowerCase()}, and the client's loop had to change with it.`)})}));
+mb.forEach((b,i)=>b.addEventListener('click',()=>{seg(mb,b);S.run(async()=>{useIt=!!i;sdraw();
+  S.log(useIt?'The client now loops through an iterator. Try switching the storage.':'The client now reaches into the storage itself.')})}));
+sdraw();
+}
+</script>
+</body>
+</html>
